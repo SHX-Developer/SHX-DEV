@@ -18,10 +18,10 @@ const COPY: Record<
     auto: 'Auto',
     autoHint: 'Matches your device',
     tiers: {
-      low: 'Flat glass, still sky',
-      medium: 'Light blur, calmer sky',
-      high: 'Full glass, live sky',
-      ultra: 'Refraction on every panel',
+      low: 'Header glass, flat panels, still sky',
+      medium: 'Lensed stars, lighter glass',
+      high: 'Glass everywhere, real planets',
+      ultra: 'Max detail, shadows and rays',
     },
   },
   ru: {
@@ -29,10 +29,10 @@ const COPY: Record<
     auto: 'Авто',
     autoHint: 'Под ваше устройство',
     tiers: {
-      low: 'Плоское стекло, статичное небо',
-      medium: 'Лёгкое размытие, спокойное небо',
-      high: 'Полное стекло, живое небо',
-      ultra: 'Преломление на всех блоках',
+      low: 'Стекло в шапке, статичное небо',
+      medium: 'Линзирование звёзд, лёгкое стекло',
+      high: 'Стекло везде, реалистичные планеты',
+      ultra: 'Максимум деталей, тени и лучи',
     },
   },
   uz: {
@@ -40,10 +40,10 @@ const COPY: Record<
     auto: 'Avto',
     autoHint: 'Qurilmangizga mos',
     tiers: {
-      low: 'Tekis shisha, qimirlamas osmon',
-      medium: 'Yengil xiralik, sokin osmon',
-      high: 'To‘liq shisha, jonli osmon',
-      ultra: 'Har bir blokda yorug‘lik sinishi',
+      low: 'Sarlavhada shisha, qimirlamas osmon',
+      medium: 'Yulduzlar linzalanadi, yengil shisha',
+      high: 'Hamma joyda shisha, real sayyoralar',
+      ultra: 'Maksimal tafsilot, soya va nurlar',
     },
   },
 };
@@ -62,10 +62,10 @@ export const EffectsPicker = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { language } = useLanguage();
-  const { choice, tier, autoTier, profile, setChoice } = useFx();
+  const { choice, tier, autoTier, setChoice } = useFx();
   const copy = COPY[language];
 
-  useLiquidGlass(buttonRef, { radius: 'full', bezel: 16, strength: 34 }, profile.refraction !== 'none');
+  useLiquidGlass(buttonRef, { radius: 'full', bezel: 16, strength: 34 });
 
   useEffect(() => {
     if (!isOpen) return;

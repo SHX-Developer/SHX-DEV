@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '../../i18n';
 import { getProfile, subscribeFx } from '../../utils/effects';
 import { blackHoleFragment, blackHoleVertex } from './blackHoleShader';
-import { clamp, cosmos, lerp, subscribeCosmos } from './cosmosState';
+import { clamp, cosmos, lerp, smoothstep, subscribeCosmos } from './cosmosState';
 
 const compile = (gl: WebGLRenderingContext, type: number, source: string) => {
   const shader = gl.createShader(type);
@@ -250,12 +250,32 @@ export const BlackHole = () => {
       const intro = clamp((time - born) / 2.8, 0, 1);
       const eased = easeOutCubic(intro);
 
+      const fov = cosmos.vw >= 900 ? 0.85 : 0.95;
+      const canvasWidth = canvas.clientWidth || cosmos.vw;
+      const canvasHeight = canvas.clientHeight || cosmos.vh;
+      const distance =
+        distanceFor(canvasHeight, layout.radius, fov) * (1 + progress * 1.1) + (1 - eased) * 22;
+
+      // Tell the rest of the sky where the hole is and how big it looks. The critical
+      // impact parameter of a Schwarzschild hole is 2.598 rs, so the shadow subtends
+      // asin(2.598 sqrt(1 - rs/d) / d); the Einstein ring sits sqrt(2d / rs) / 2.598 shadow radii out.
+      const sinShadow = (2.598 * Math.sqrt(Math.max(0.01, 1 - 1 / distance))) / distance;
+      const hole = cosmos.hole;
+      hole.x = layout.x;
+      hole.y = layout.y - progress * 0.42 * canvasHeight;
+      hole.shadow = (Math.tan(Math.asin(clamp(sinShadow, 0, 0.9))) / fov) * canvasHeight;
+      hole.kappa = Math.sqrt(2 * distance) / 2.598;
+      hole.strength = offscreen ? 0 : eased * (1 - progress * 0.9);
+      hole.progress = progress;
+      hole.swallow = offscreen ? 0 : smoothstep(0.02, 0.3, progress) * (1 - smoothstep(0.55, 0.95, progress));
+
       // The grab zone sits over the hole and is only live while it is on screen.
       if (grab) {
         const zone = Math.max(layout.radius * 1.5, 84);
         const live = intro > 0.55 && progress < 0.4;
         grab.style.pointerEvents = live ? 'auto' : 'none';
         grab.style.visibility = progress < 0.5 ? 'visible' : 'hidden';
+        grab.classList.toggle('is-away', progress > 0.1);
         grab.style.width = `${zone * 2}px`;
         grab.style.height = `${zone * 2}px`;
         grab.style.transform = `translate3d(${layout.x - zone}px, ${
@@ -303,12 +323,6 @@ export const BlackHole = () => {
       if (time - lastRender < 1 / profile.holeFps && rendered && !moving) return;
       lastRender = time;
 
-      const fov = cosmos.vw >= 900 ? 0.85 : 0.95;
-      const canvasWidth = canvas.clientWidth || cosmos.vw;
-      const canvasHeight = canvas.clientHeight || cosmos.vh;
-      const distance =
-        distanceFor(canvasHeight, layout.radius, fov) * (1 + progress * 1.1) + (1 - eased) * 22;
-
       yaw = lerp(yaw, 0.35 + (cosmos.px - 0.5) * 0.5, 0.06);
       pitch = lerp(pitch, 0.2 + (cosmos.py - 0.5) * -0.2 + progress * 0.25, 0.06);
 
@@ -319,7 +333,7 @@ export const BlackHole = () => {
       const cz = distance * Math.cos(camPitch) * Math.cos(camYaw);
 
       const centerX = layout.x / canvasWidth;
-      const centerY = 1 - (layout.y - progress * 0.42 * canvasHeight) / canvasHeight;
+      const centerY = 1 - hole.y / canvasHeight;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uRes, width, height);

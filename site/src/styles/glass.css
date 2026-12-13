@@ -1218,14 +1218,16 @@ html.menu-open {
 /* ==========================================================================
    Effects tiers  (html[data-fx], set by utils/effects.ts)
 
+   The header keeps its full glass (blur + edge refraction) on every tier.
+
    Every blurred glass layer re-samples whatever is behind it each time that
    changes, and the sky behind this page moves constantly, so the number of
    live blurs is the biggest CSS-side cost.
 
-     ultra   everything, plus SVG refraction on every surface
-     high    blurred panels and chips, refracting header           (the design)
-     medium  lighter panel blur, flat chips
-     low     flat translucent glass, one blur only on open menus
+     ultra   blurred glass with edge refraction on every surface, richest cosmos
+     high    the same glass on every surface                        (the design)
+     medium  header glass; panels with a lighter blur, flat chips
+     low     header glass; flat translucent panels, one blur only on open menus
    ========================================================================== */
 
 /* Small nested blurs inside already-blurred panels are Ultra-only. */
@@ -1250,16 +1252,11 @@ html[data-fx='low'] .showcase-carousel-arrow {
 }
 
 html[data-fx='low'] {
-  --glass-clear-filter: none;
   --glass-panel-blur: none;
   --glass-chip-filter: none;
   --glass-sheet-blur: blur(10px);
 
   /* no blur to soften what is behind, so the fills carry more of the colour */
-  --glass-body:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
-    linear-gradient(rgba(112, 72, 214, 0.16), rgba(112, 72, 214, 0.16)),
-    linear-gradient(rgba(10, 6, 24, 0.84), rgba(10, 6, 24, 0.84));
   --glass-body-panel:
     linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
     linear-gradient(rgba(112, 72, 214, 0.12), rgba(112, 72, 214, 0.12)),

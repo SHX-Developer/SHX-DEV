@@ -21,6 +21,28 @@ export const cosmos = {
   py: 0.5,
   reducedMotion: false,
   mode: 'full' as CosmosMode,
+  /** Set when the WebGL planets cannot run, so the flat CSS ones take over. */
+  bodiesFailed: false,
+  /** Multiplies every body's size (1 normally; raised from the dev console to inspect them). */
+  bodyScale: 1,
+  /**
+   * The black hole as the rest of the sky sees it, in viewport pixels. Published by
+   * BlackHole every frame so the starfield, nebulae and hero can bend around it.
+   */
+  hole: {
+    x: 0,
+    y: 0,
+    /** Apparent radius of the shadow. */
+    shadow: 0,
+    /** Einstein radius / shadow radius for the current camera distance. */
+    kappa: 2.5,
+    /** 0..1: how present the hole is (intro fade-in, scroll fade-out). */
+    strength: 0,
+    /** 0..1: how hard it is feeding on the sky (peaks mid-scroll, zero at the top). */
+    swallow: 0,
+    /** Scroll progress through the hole's lifetime, 0..1. */
+    progress: 0,
+  },
 };
 
 type Subscriber = (time: number, delta: number) => void;
@@ -87,6 +109,11 @@ const start = () => {
   cosmos.mode =
     params.get('effects') === 'lite' || hints.connection?.saveData === true ? 'lite' : 'full';
 
+  // Handy for inspecting the sky from the console while developing locally.
+  if (window.location.hostname === 'localhost') {
+    (window as unknown as { __cosmos: typeof cosmos }).__cosmos = cosmos;
+  }
+
   measure();
   cosmos.scrollY = window.scrollY;
   lastScrollY = cosmos.scrollY;
@@ -123,3 +150,8 @@ export const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export const smoothstep = (edge0: number, edge1: number, x: number) => {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+};

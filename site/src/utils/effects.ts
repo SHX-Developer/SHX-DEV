@@ -23,8 +23,18 @@ export type FxProfile = {
   starFps: number;
   starDensity: number;
   meteors: boolean;
-  /** Where SVG refraction is applied: nowhere, the header, or every glass surface. */
-  refraction: 'none' | 'header' | 'all';
+  /** SVG refraction: the header always has it; High and Ultra give it to every glass surface. */
+  refraction: 'header' | 'all';
+  /** Planets, galaxy and pulsar: flat CSS sprites, or physically shaded WebGL bodies. */
+  bodies: 'css' | 'gl';
+  /** WebGL body detail: 1 = shaded, 2 = adds shadows, rays and fine surface detail. */
+  bodyDetail: 1 | 2;
+  bodyDpr: number;
+  bodyFps: number;
+  /** The hole bends the starfield around it (gravitational lensing). */
+  lensStars: boolean;
+  /** Scrolling feeds the sky into the hole: nothing, just stars, or stars + nebula + hero. */
+  swallow: 'none' | 'stars' | 'all';
 };
 
 export const FX_TIERS: FxTier[] = ['low', 'medium', 'high', 'ultra'];
@@ -38,7 +48,13 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     starFps: 0,
     starDensity: 0.4,
     meteors: false,
-    refraction: 'none',
+    refraction: 'header',
+    bodies: 'css',
+    bodyDetail: 1,
+    bodyDpr: 1,
+    bodyFps: 30,
+    lensStars: false,
+    swallow: 'none',
   },
   medium: {
     holePixels: 1.0,
@@ -48,7 +64,13 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     starFps: 15,
     starDensity: 0.7,
     meteors: false,
-    refraction: 'none',
+    refraction: 'header',
+    bodies: 'css',
+    bodyDetail: 1,
+    bodyDpr: 1,
+    bodyFps: 30,
+    lensStars: true,
+    swallow: 'stars',
   },
   high: {
     holePixels: 1.7,
@@ -58,10 +80,16 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     starFps: 30,
     starDensity: 1,
     meteors: true,
-    refraction: 'header',
+    refraction: 'all',
+    bodies: 'gl',
+    bodyDetail: 1,
+    bodyDpr: 1,
+    bodyFps: 30,
+    lensStars: true,
+    swallow: 'all',
   },
   ultra: {
-    holePixels: 2.6,
+    holePixels: 2.2,
     holeFps: 60,
     holeSteps: 200,
     holeDetail: 1,
@@ -69,6 +97,12 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     starDensity: 1,
     meteors: true,
     refraction: 'all',
+    bodies: 'gl',
+    bodyDetail: 2,
+    bodyDpr: 1.5,
+    bodyFps: 60,
+    lensStars: true,
+    swallow: 'all',
   },
 };
 

@@ -102,6 +102,18 @@ body {
 
 /* ---- Planets ------------------------------------------------------------- */
 
+/* High / Ultra draw the bodies in WebGL (Bodies.tsx); the CSS sprites stand down. */
+.cosmos-bodies {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmos[data-bodies='gl'] .cosmos-planets {
+  display: none;
+}
+
 .planet {
   --u: 3px;
   position: absolute;
@@ -650,7 +662,8 @@ html.is-dragging-hole * {
   stroke-width: 1.7;
 }
 
-.cosmos-hole-grab.is-touched .cosmos-hole-hint {
+.cosmos-hole-grab.is-touched .cosmos-hole-hint,
+.cosmos-hole-grab.is-away .cosmos-hole-hint {
   opacity: 0;
   transform: translate(-50%, 8px);
   animation: none;

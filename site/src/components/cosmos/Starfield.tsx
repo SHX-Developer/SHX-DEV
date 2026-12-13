@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getProfile, subscribeFx } from '../../utils/effects';
-import { clamp, cosmos, subscribeCosmos } from './cosmosState';
+import { clamp, cosmos, smoothstep, subscribeCosmos } from './cosmosState';
 
 type Star = {
   x: number;
@@ -94,6 +94,7 @@ export const Starfield = () => {
     let lastDraw = -1;
     let lastScroll = -1;
     let lastPx = -1;
+    let lastHole = -1;
     const rebuild = () => {
       build();
       lastDraw = -1;
@@ -112,17 +113,76 @@ export const Starfield = () => {
       const warp = still ? 0 : clamp(cosmos.velocity, -90, 90);
       const px = (cosmos.px - 0.5) * (still ? 0 : 1);
 
+      // The hole bends the light of everything behind it (point-mass lens), and while
+      // the page scrolls it drags nearby stars into a spiral and swallows them.
+      const hole = cosmos.hole;
+      const lens = profile.lensStars && !lite && hole.strength > 0.02 && hole.shadow > 4;
+      const eat = profile.swallow === 'none' || lite || cosmos.reducedMotion ? 0 : hole.swallow;
+      const presence = smoothstep(0, 0.35, hole.strength);
+      const einstein = hole.shadow * hole.kappa * presence;
+      const reach = Math.max(width, height) * 0.62;
+
       for (const star of stars) {
         const layer = LAYERS[star.layer];
         let y = (star.y - cosmos.scrollY * layer.parallax) % height;
         if (y < 0) y += height;
-        const x = star.x - px * layer.drift;
+        let x = star.x - px * layer.drift;
 
         const twinkle = still ? 1 : 0.7 + 0.3 * Math.sin(time * star.speed * layer.speed + star.phase);
-        const alpha = star.base * twinkle;
+        let alpha = star.base * twinkle;
+        let magnify = 1;
+        let trail = 0;
+        let tx = 0;
+        let ty = 0;
+
+        if (lens && einstein > 1) {
+          let dx = x - hole.x;
+          let dy = y - hole.y;
+          let b = Math.hypot(dx, dy) || 0.001;
+
+          if (eat > 0.002 && b < reach * 1.7) {
+            // Infall: stars drift inwards along a spiral that winds faster the closer they are
+            // (angular speed ~ r^-1.5) and redden into the horizon.
+            const g = Math.exp(-((b / reach) * (b / reach)) * 1.15);
+            const pull = eat * g;
+            const swirl = pull * 1.7 * Math.pow(clamp(reach / (b + 40), 0.3, 6), 0.7);
+            const cs = Math.cos(swirl);
+            const sn = Math.sin(swirl);
+            const k = 1 - pull * 0.97;
+            const nx = (dx * cs - dy * sn) * k;
+            const ny = (dx * sn + dy * cs) * k;
+            // Tidal stretching: the streak follows the spiral path.
+            trail = pull * (10 + 46 * clamp(reach / (b + 60), 0, 3) * 0.33);
+            tx = -(dy / b) * 0.8 - (dx / b) * 0.6;
+            ty = (dx / b) * 0.8 - (dy / b) * 0.6;
+            dx = nx;
+            dy = ny;
+            b = Math.hypot(dx, dy) || 0.001;
+            alpha *= smoothstep(hole.shadow * 0.85, hole.shadow * 2.4, b);
+          }
+
+          // Lens equation for a point mass: the visible image is pushed out to
+          // (b + sqrt(b^2 + 4 thetaE^2)) / 2 and magnified by mu+.
+          const u = b / einstein;
+          const root = Math.sqrt(b * b + 4 * einstein * einstein);
+          const image = (b + root) / 2;
+          magnify = clamp((u * u + 2) / (2 * u * Math.sqrt(u * u + 4)) + 0.5, 1, 3.2);
+          x = hole.x + (dx / b) * image;
+          y = hole.y + (dy / b) * image;
+          if (alpha < 0.01) continue;
+          alpha = Math.min(1, alpha * (0.6 + 0.4 * magnify));
+        }
+
         const streak = Math.abs(warp) * layer.parallax * 9;
 
-        if (streak > 1.2 && !lite) {
+        if (trail > 1.5) {
+          ctx.strokeStyle = `rgba(${TINTS[star.tint]},${alpha * 0.8})`;
+          ctx.lineWidth = Math.max(0.8, star.size * 0.8);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - tx * trail, y - ty * trail);
+          ctx.stroke();
+        } else if (streak > 1.2 && !lite) {
           ctx.strokeStyle = `rgba(${TINTS[star.tint]},${alpha * 0.85})`;
           ctx.lineWidth = star.size * 0.9;
           ctx.beginPath();
@@ -130,13 +190,14 @@ export const Starfield = () => {
           ctx.lineTo(x, y + (warp > 0 ? streak : -streak));
           ctx.stroke();
         } else if (star.layer === 2 && !lite) {
-          const glow = star.size * 7;
+          const glow = star.size * 7 * (0.8 + 0.2 * magnify);
           ctx.globalAlpha = alpha;
           ctx.drawImage(sprites[star.tint], x - glow / 2, y - glow / 2, glow, glow);
           ctx.globalAlpha = 1;
         } else {
+          const size = star.size * (0.85 + 0.15 * magnify);
           ctx.fillStyle = `rgba(${TINTS[star.tint]},${alpha})`;
-          ctx.fillRect(x - star.size / 2, y - star.size / 2, star.size, star.size);
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
         }
       }
 
@@ -186,10 +247,15 @@ export const Starfield = () => {
     // page scrolls or the pointer drifts, otherwise at the tier's idle twinkle rate.
     const unsubscribe = subscribeCosmos((time, delta) => {
       const profile = getProfile();
+      const holeSig =
+        profile.lensStars && cosmos.mode !== 'lite'
+          ? cosmos.hole.shadow + cosmos.hole.swallow * 300 + cosmos.hole.strength * 200 + cosmos.hole.y * 0.01
+          : 0;
       const moving =
         cosmos.scrollY !== lastScroll ||
         Math.abs(cosmos.px - lastPx) > 0.0015 ||
-        Math.abs(cosmos.velocity) > 0.05;
+        Math.abs(cosmos.velocity) > 0.05 ||
+        Math.abs(holeSig - lastHole) > 0.05;
       const idleGap = cosmos.reducedMotion || profile.starFps === 0 ? Infinity : 1 / profile.starFps;
       if (lastDraw >= 0 && !moving && time - lastDraw < idleGap) return;
 
@@ -197,6 +263,7 @@ export const Starfield = () => {
       const elapsed = lastDraw >= 0 ? Math.min(64, (time - lastDraw) * 1000) : delta;
       lastScroll = cosmos.scrollY;
       lastPx = cosmos.px;
+      lastHole = holeSig;
       lastDraw = time;
       draw(time, elapsed);
     });

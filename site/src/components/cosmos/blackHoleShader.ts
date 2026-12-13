@@ -91,10 +91,23 @@ vec3 diskColor(vec3 pos, vec3 vel){
 
   float t = (r - inner) / (outer - inner);
   float ang = atan(pos.z, pos.x);
-  float spin = u_time * (1.5 / pow(r / inner, 1.5));
 
-  float tex = fbm(vec3(ang * 3.0 + spin * 2.0, r * 1.2, spin));
-  float bands = 0.6 + 0.4 * noise(vec3(r * 6.0, ang * 8.0 - spin * 3.0, 0.0));
+  // Keplerian shear: gas near the horizon orbits far faster than the outer rim
+  // (angular speed ~ r^-1.5), so the streaks visibly slide past each other.
+  // Two phase-shifted copies cross-fade so the winding never grows unbounded.
+  float cyc = 9.0;
+  float ta = mod(u_time, cyc);
+  float tb = mod(u_time + cyc * 0.5, cyc);
+  float wa = 1.0 - abs(1.0 - 2.0 * ta / cyc);
+  float om = 1.15 * pow(inner / r, 1.5);
+  float pa = ang - om * ta;
+  float pb = ang - om * tb;
+  vec2 ca = vec2(cos(pa), sin(pa));
+  vec2 cb = vec2(cos(pb), sin(pb));
+  float tex = mix(fbm(vec3(cb * 3.1, r * 2.1 + 7.0)), fbm(vec3(ca * 3.1, r * 2.1)), wa);
+  tex = clamp((tex - 0.5) * 1.3 + 0.5, 0.0, 1.0);
+  float bands = mix(noise(vec3(cb * 5.5, r * 7.0 + 3.0)), noise(vec3(ca * 5.5, r * 7.0)), wa);
+  bands = 0.6 + 0.4 * bands;
 
   // Ring structure: fine concentric lanes, three bold bright rings and two
   // dark gaps (Cassini-style), so the disk reads as a system of rings.
@@ -122,6 +135,21 @@ vec3 diskColor(vec3 pos, vec3 vel){
   bright *= bands;
   bright *= structure;
   bright += lip * 0.7;
+
+  // Hot spots: dense clumps orbiting at their own Keplerian speed, smeared into
+  // comet-like arcs trailing behind the motion.
+  if (u_detail > 0.5){
+    for (int i = 0; i < 3; i++){
+      float fi = float(i);
+      float ri = 3.0 + fi * 1.55 + 0.25 * sin(fi * 5.0);
+      float oi = 1.15 * pow(inner / ri, 1.5);
+      float da = mod(ang - (fi * 2.1 + oi * u_time) + 3.14159265, 6.2831853) - 3.14159265;
+      float len = da < 0.0 ? 1.7 : 0.4;
+      float spot = exp(-pow((r - ri) / 0.17, 2.0)) * exp(-pow(da * ri / len, 2.0));
+      bright += spot * 1.1 * (1.0 - t * 0.5);
+    }
+  }
+
   bright *= smoothstep(1.0, 0.82, t);
   bright *= smoothstep(0.0, 0.08, t);
 

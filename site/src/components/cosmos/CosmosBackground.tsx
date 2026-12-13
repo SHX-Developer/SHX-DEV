@@ -1,28 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { useFx } from '../../hooks/useFx';
+import { getProfile } from '../../utils/effects';
 import { BlackHole } from './BlackHole';
 import { Starfield } from './Starfield';
-import { clamp, cosmos, lerp, remeasureCosmos, subscribeCosmos } from './cosmosState';
-
-type PlanetKind = 'ringed' | 'moon' | 'ice' | 'galaxy' | 'pulsar';
-
-type PlanetConfig = {
-  kind: PlanetKind;
-  /** Fraction of the page scroll at which the body is vertically centred. */
-  at: number;
-  /** 1 = moves with the page, lower = further away. */
-  depth: number;
-  /** Horizontal centre as a fraction of the viewport width. */
-  x: number;
-  size: number;
-};
-
-const PLANETS: PlanetConfig[] = [
-  { kind: 'ringed', at: 0.17, depth: 0.42, x: 0.9, size: 420 },
-  { kind: 'moon', at: 0.29, depth: 0.58, x: 0.07, size: 150 },
-  { kind: 'ice', at: 0.5, depth: 0.4, x: 0.92, size: 320 },
-  { kind: 'galaxy', at: 0.73, depth: 0.36, x: 0.08, size: 520 },
-  { kind: 'pulsar', at: 0.94, depth: 0.46, x: 0.86, size: 420 },
-];
+import { PLANETS, placeBody } from './cosmosLayout';
+import type { Placement, PlanetKind } from './cosmosLayout';
+import { clamp, cosmos, lerp, remeasureCosmos, smoothstep, subscribeCosmos } from './cosmosState';
 
 /** Nebula hue at the centre of each page section, in order. */
 const SECTION_HUES = [268, 250, 284, 204, 262, 314, 272];
@@ -33,6 +16,9 @@ const NEBULAE = [
   { x: 0.08, y: 0.5, size: 0.9, parallax: 0.09, shift: -70 },
   { x: 0.62, y: 0.88, size: 0.95, parallax: 0.13, shift: 40 },
 ];
+
+// The WebGL bodies (and their shaders) only ship to browsers that use them.
+const Bodies = lazy(() => import('./Bodies').then((module) => ({ default: module.Bodies })));
 
 const Galaxy = () => {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -126,6 +112,7 @@ const PlanetBody = ({ kind }: { kind: PlanetKind }) => {
 };
 
 export const CosmosBackground = () => {
+  const { profile } = useFx();
   const rootRef = useRef<HTMLDivElement>(null);
   const hudNameRef = useRef<HTMLSpanElement>(null);
   const hudIndexRef = useRef<HTMLSpanElement>(null);
@@ -138,6 +125,47 @@ export const CosmosBackground = () => {
 
     const planetEls = Array.from(root.querySelectorAll<HTMLElement>('[data-planet]'));
     const nebulaEls = Array.from(root.querySelectorAll<HTMLElement>('[data-nebula]'));
+    const placement: Placement = { x: 0, y: 0, size: 0, visible: false };
+
+    // Hero blocks the hole drinks as the page scrolls (High / Ultra). Each remembers where it
+    // rests, in document space, so the pull is a pure function of scroll: scroll back and
+    // everything is returned.
+    type Victim = { el: HTMLElement; x: number; y: number; applied: boolean };
+    let victims: Victim[] = [];
+    const releaseVictims = () => {
+      victims.forEach((victim) => {
+        if (!victim.applied) return;
+        victim.el.style.translate = '';
+        victim.el.style.scale = '';
+        victim.el.style.rotate = '';
+        victim.el.style.opacity = '';
+        victim.applied = false;
+      });
+    };
+    const readVictims = () => {
+      const found = Array.from(
+        document.querySelectorAll<HTMLElement>('.hero-copy > *, .hero-stats'),
+      );
+      victims = found.map((el) => {
+        const known = victims.find((victim) => victim.el === el);
+        const wasApplied = known?.applied ?? false;
+        // Measure the resting position, free of the pull.
+        const { translate, scale, rotate } = el.style;
+        el.style.translate = '';
+        el.style.scale = '';
+        el.style.rotate = '';
+        const rect = el.getBoundingClientRect();
+        el.style.translate = translate;
+        el.style.scale = scale;
+        el.style.rotate = rotate;
+        return {
+          el,
+          x: rect.left + rect.width / 2,
+          y: rect.top + window.scrollY + rect.height / 2,
+          applied: wasApplied,
+        };
+      });
+    };
     let sectionCenters: number[] = [];
     let lastRead = -1000;
     let lastSector = -1;
@@ -150,6 +178,7 @@ export const CosmosBackground = () => {
         return rect.top + window.scrollY + rect.height / 2;
       });
       remeasureCosmos();
+      readVictims();
     };
 
     const unsubscribe = subscribeCosmos((time) => {
@@ -176,34 +205,93 @@ export const CosmosBackground = () => {
       }
       root.style.setProperty('--cosmos-hue', hue.toFixed(1));
 
+      const profile = getProfile();
+      const hole = cosmos.hole;
+      const feeding =
+        profile.swallow === 'all' && cosmos.mode !== 'lite' && !cosmos.reducedMotion && hole.shadow > 0;
+
       // --- nebulae --------------------------------------------------------
       nebulaEls.forEach((el, index) => {
         const n = NEBULAE[index];
         const size = n.size * Math.max(vw, vh) * (narrow ? 1.1 : 1);
-        const x = n.x * vw - size / 2 + (cosmos.px - 0.5) * n.shift;
-        const y = n.y * vh - size / 2 - scrollY * n.parallax;
-        const wrapped = ((y % (vh * 2.4)) + vh * 2.4) % (vh * 2.4) - vh * 0.7;
+        let x = n.x * vw - size / 2 + (cosmos.px - 0.5) * n.shift;
+        const y0 = n.y * vh - size / 2 - scrollY * n.parallax;
+        let y = ((y0 % (vh * 2.4)) + vh * 2.4) % (vh * 2.4) - vh * 0.7;
+        let scale = 1;
+        let opacity = 1;
+        if (feeding && hole.swallow > 0.002) {
+          // The gas cloud is stretched towards the hole and drained into it.
+          const cx = x + size / 2;
+          const cy = y + size / 2;
+          const reach = Math.max(vw, vh) * 0.9;
+          const near = Math.exp(-Math.pow(Math.hypot(cx - hole.x, cy - hole.y) / reach, 2));
+          const pull = hole.swallow * near;
+          const k = 1 - pull * 0.85;
+          x = hole.x + (cx - hole.x) * k - size / 2;
+          y = hole.y + (cy - hole.y) * k - size / 2;
+          scale = 1 - pull * 0.55;
+          opacity = 1 - pull * 0.85;
+        }
         el.style.width = `${size}px`;
         el.style.height = `${size}px`;
-        el.style.transform = `translate3d(${x}px, ${wrapped}px, 0)`;
+        el.style.opacity = opacity < 1 ? opacity.toFixed(3) : '';
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
       });
 
-      // --- planets --------------------------------------------------------
-      planetEls.forEach((el, index) => {
-        const p = PLANETS[index];
-        const scale = narrow ? 0.62 : 1;
-        const size = p.size * scale;
-        const x = (narrow ? (p.x > 0.5 ? 1.02 : -0.02) : p.x) * vw - size / 2 + (cosmos.px - 0.5) * -18 * p.depth;
-        const y = vh * 0.5 + (p.at * maxScroll - scrollY) * p.depth - size / 2;
-        const visible = y < vh + 40 && y + size > -40;
-        el.style.visibility = visible ? 'visible' : 'hidden';
-        if (visible) {
-          el.style.width = `${size}px`;
-          el.style.height = `${size}px`;
-          el.style.setProperty('--u', `${size / 100}px`);
-          el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        }
-      });
+      // --- hero: pulled in, spiralled and swallowed -----------------------
+      if (feeding) {
+        victims.forEach((victim) => {
+          const baseX = victim.x;
+          const baseY = victim.y - scrollY;
+          const ox = baseX - hole.x;
+          const oy = baseY - hole.y;
+          // Whatever sits nearest the hole goes first.
+          const delay = clamp(Math.hypot(ox, oy) / (vh * 1.6), 0, 1) * 0.24;
+          const a = smoothstep(0.1 + delay, 0.88 + delay, hole.progress);
+          if (a <= 0.001) {
+            if (victim.applied) {
+              victim.el.style.translate = '';
+              victim.el.style.scale = '';
+              victim.el.style.rotate = '';
+              victim.el.style.opacity = '';
+              victim.applied = false;
+            }
+            return;
+          }
+          const pull = Math.pow(a, 1.5);
+          // Phones are narrow: a smaller spiral keeps the copy on screen while it falls in.
+          const swirl = a * (narrow ? 0.5 : 1.25);
+          const cs = Math.cos(swirl);
+          const sn = Math.sin(swirl);
+          const nx = hole.x + (ox * cs - oy * sn) * (1 - pull);
+          const ny = hole.y + (ox * sn + oy * cs) * (1 - pull);
+          victim.el.style.translate = `${(nx - baseX).toFixed(1)}px ${(ny - baseY).toFixed(1)}px`;
+          victim.el.style.scale = Math.max(0.03, 1 - pull * 0.96).toFixed(3);
+          victim.el.style.rotate = `${(swirl * 0.6).toFixed(3)}rad`;
+          victim.el.style.opacity = (1 - smoothstep(0.42, 0.96, a)).toFixed(3);
+          victim.applied = true;
+        });
+      } else {
+        releaseVictims();
+      }
+
+      // --- planets (flat CSS sprites; High / Ultra draw them in WebGL instead) ----
+      const glBodies = profile.bodies === 'gl' && !cosmos.bodiesFailed;
+      const want = glBodies ? 'gl' : 'css';
+      if (root.dataset.bodies !== want) root.dataset.bodies = want;
+      if (!glBodies) {
+        planetEls.forEach((el, index) => {
+          const p = PLANETS[index];
+          placeBody(p, placement);
+          el.style.visibility = placement.visible ? 'visible' : 'hidden';
+          if (placement.visible) {
+            el.style.width = `${placement.size}px`;
+            el.style.height = `${placement.size}px`;
+            el.style.setProperty('--u', `${placement.size / 100}px`);
+            el.style.transform = `translate3d(${placement.x}px, ${placement.y}px, 0)`;
+          }
+        });
+      }
 
       // --- HUD ------------------------------------------------------------
       if (sector !== lastSector) {
@@ -222,7 +310,10 @@ export const CosmosBackground = () => {
       }
     });
 
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      releaseVictims();
+    };
   }, []);
 
   return (
@@ -241,6 +332,11 @@ export const CosmosBackground = () => {
             </div>
           ))}
         </div>
+        {profile.bodies === 'gl' ? (
+          <Suspense fallback={null}>
+            <Bodies />
+          </Suspense>
+        ) : null}
         <BlackHole />
       </div>
       <div className="cosmos-hud" aria-hidden="true">

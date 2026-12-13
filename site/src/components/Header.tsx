@@ -5,7 +5,6 @@ import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { Language } from '../i18n';
 import { useLanguage } from '../i18n';
 import { scrollToSection } from '../utils/scroll';
-import { useFx } from '../hooks/useFx';
 import { useLiquidGlass } from '../hooks/useLiquidGlass';
 import { EffectsPicker } from './EffectsPicker';
 import { BrandLogo } from './ui/BrandLogo';
@@ -45,11 +44,9 @@ export const Header = () => {
   }[language];
 
   // Same edge width / strength as the CYBER DONATE storefront header (GLASS_EDGE 20, GLASS_SCALE 44).
-  const { profile } = useFx();
-  const refracts = profile.refraction !== 'none';
-  useLiquidGlass(innerRef, { radius: 'full', bezel: 20, strength: 44 }, refracts);
-  useLiquidGlass(burgerRef, { radius: 'full', bezel: 16, strength: 34 }, refracts);
-  useLiquidGlass(languageButtonRef, { radius: 'full', bezel: 16, strength: 34 }, refracts);
+  useLiquidGlass(innerRef, { radius: 'full', bezel: 20, strength: 44 });
+  useLiquidGlass(burgerRef, { radius: 'full', bezel: 16, strength: 34 });
+  useLiquidGlass(languageButtonRef, { radius: 'full', bezel: 16, strength: 34 });
 
   useEffect(() => {
     const clearActiveAtTop = () => {

@@ -1,0 +1,673 @@
+/* ==========================================================================
+   Cosmos — fixed space background, planets, black hole, HUD and the
+   black-hole-era hero layout. Loaded after global.css.
+   ========================================================================== */
+
+body {
+  background: #05040a;
+}
+
+.cosmos {
+  --cosmos-hue: 268;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 120%, hsl(var(--cosmos-hue) 70% 12% / 0.55), transparent 60%),
+    #05040a;
+}
+
+/* Soft vignette keeps the edges deep and the content readable. */
+.cosmos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(3, 2, 8, 0.62) 100%);
+}
+
+.cosmos-nebulae,
+.cosmos-planets,
+.cosmos-hole {
+  position: absolute;
+  inset: 0;
+}
+
+.cosmos-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmos-nebula {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.cosmos-nebula-1 {
+  background: radial-gradient(
+    closest-side,
+    hsl(var(--cosmos-hue) 90% 56% / 0.42),
+    hsl(calc(var(--cosmos-hue) + 22) 80% 40% / 0.16) 48%,
+    transparent 74%
+  );
+}
+
+.cosmos-nebula-2 {
+  background: radial-gradient(
+    closest-side,
+    hsl(calc(var(--cosmos-hue) - 46) 85% 52% / 0.3),
+    hsl(calc(var(--cosmos-hue) - 20) 80% 36% / 0.12) 50%,
+    transparent 74%
+  );
+}
+
+.cosmos-nebula-3 {
+  background: radial-gradient(
+    closest-side,
+    hsl(calc(var(--cosmos-hue) + 36) 88% 54% / 0.26),
+    hsl(var(--cosmos-hue) 80% 34% / 0.1) 50%,
+    transparent 74%
+  );
+}
+
+/* ---- Black hole ---------------------------------------------------------- */
+
+.cosmos-hole canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cosmos-hole-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 72% 50%, #000 0 6.5%, rgba(214, 190, 255, 0.95) 6.9%, rgba(139, 92, 246, 0.55) 9%, rgba(109, 40, 217, 0.22) 15%, transparent 30%),
+    radial-gradient(ellipse 30% 7% at 72% 50%, rgba(196, 170, 255, 0.4), transparent 70%);
+}
+
+@media (max-width: 899px) {
+  .cosmos-hole-fallback {
+    background:
+      radial-gradient(circle at 50% 30%, #000 0 8%, rgba(214, 190, 255, 0.95) 8.5%, rgba(139, 92, 246, 0.55) 11%, rgba(109, 40, 217, 0.22) 19%, transparent 36%),
+      radial-gradient(ellipse 40% 5% at 50% 30%, rgba(196, 170, 255, 0.4), transparent 70%);
+  }
+}
+
+/* ---- Planets ------------------------------------------------------------- */
+
+.planet {
+  --u: 3px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.planet > span {
+  position: absolute;
+  display: block;
+}
+
+.planet-body {
+  inset: 16%;
+  border-radius: 50%;
+}
+
+.planet-gas {
+  background:
+    radial-gradient(circle at 31% 25%, rgba(255, 255, 255, 0.34), transparent 30%),
+    repeating-linear-gradient(
+      9deg,
+      #5638bf 0 9%,
+      #8c69f0 9% 15%,
+      #46298f 15% 26%,
+      #b9a2ff 26% 30%,
+      #6a49d6 30% 41%
+    );
+  box-shadow:
+    inset calc(var(--u) * -9) calc(var(--u) * -6) calc(var(--u) * 14) rgba(2, 1, 10, 0.96),
+    inset calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 8) rgba(226, 210, 255, 0.22),
+    0 0 calc(var(--u) * 28) rgba(139, 92, 246, 0.3);
+  opacity: 0.92;
+}
+
+.planet-ring {
+  inset: 0;
+  border-radius: 50%;
+  transform: rotate(-17deg) scaleY(0.3);
+  background: radial-gradient(
+    closest-side,
+    transparent 0 71%,
+    rgba(214, 196, 255, 0.6) 73%,
+    rgba(160, 120, 255, 0.34) 81%,
+    transparent 82.5%,
+    rgba(232, 216, 255, 0.52) 84.5%,
+    rgba(170, 130, 255, 0.3) 93%,
+    transparent 100%
+  );
+}
+
+.planet-ring-front {
+  clip-path: inset(50% 0 0 0);
+}
+
+.planet-moon {
+  inset: 0;
+  background:
+    /* craters: a dark bowl with a lit lip on the sun side */
+    radial-gradient(circle at 63% 40%, rgba(36, 30, 62, 0.55) 0 5.5%, rgba(255, 255, 255, 0.13) 6.2%, transparent 8%),
+    radial-gradient(circle at 38% 67%, rgba(36, 30, 62, 0.5) 0 8.5%, rgba(255, 255, 255, 0.11) 9.3%, transparent 11%),
+    radial-gradient(circle at 71% 73%, rgba(36, 30, 62, 0.5) 0 4%, rgba(255, 255, 255, 0.1) 4.6%, transparent 6%),
+    radial-gradient(circle at 24% 46%, rgba(36, 30, 62, 0.45) 0 3.2%, transparent 4.4%),
+    radial-gradient(circle at 31% 27%, #c3bbdd 0%, #9a92bd 30%, #625b88 58%, #3a3558 100%);
+  box-shadow: 0 0 calc(var(--u) * 22) rgba(167, 139, 250, 0.16);
+  opacity: 0.92;
+  overflow: hidden;
+}
+
+/* Terminator: one smooth falloff from the lit limb into the night side, so
+   the shadow follows the sphere instead of cutting it. */
+.planet-moon::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 26%,
+    transparent 30%,
+    rgba(4, 2, 14, 0.38) 58%,
+    rgba(3, 1, 10, 0.86) 84%,
+    rgba(2, 1, 8, 0.96) 100%
+  );
+  content: '';
+}
+
+.planet-ice {
+  inset: 22%;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.42), transparent 30%),
+    conic-gradient(from 40deg at 55% 50%, rgba(255, 255, 255, 0.18), transparent 22%, rgba(255, 255, 255, 0.14) 48%, transparent 70%, rgba(255, 255, 255, 0.16)),
+    linear-gradient(155deg, #8be9ff, #2f8fe0 48%, #0c2f78);
+  box-shadow:
+    inset calc(var(--u) * -9) calc(var(--u) * -7) calc(var(--u) * 14) rgba(1, 4, 18, 0.95),
+    0 0 calc(var(--u) * 26) rgba(80, 190, 255, 0.28);
+  opacity: 0.9;
+}
+
+.planet-orbit {
+  inset: 2%;
+  border: 1px solid rgba(160, 226, 255, 0.2);
+  border-radius: 50%;
+  transform: rotate(-24deg) scaleY(0.36);
+}
+
+.planet-satellite {
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(-24deg);
+}
+
+.sat-x,
+.sat-y {
+  position: absolute;
+  display: block;
+  animation-duration: 11s;
+  animation-direction: alternate;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+.sat-x {
+  animation-name: sat-x;
+}
+
+.sat-y {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  margin: calc(var(--u) * -2.5) 0 0 calc(var(--u) * -2.5);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #b8a8f0 60%, #5a4a98);
+  box-shadow: 0 0 calc(var(--u) * 5) rgba(196, 181, 253, 0.6);
+  animation-name: sat-y;
+  animation-delay: -5.5s;
+}
+
+@keyframes sat-x {
+  from {
+    transform: translateX(calc(var(--u) * -49));
+  }
+  to {
+    transform: translateX(calc(var(--u) * 49));
+  }
+}
+
+@keyframes sat-y {
+  from {
+    transform: translateY(calc(var(--u) * -17));
+  }
+  to {
+    transform: translateY(calc(var(--u) * 17));
+  }
+}
+
+.planet-galaxy {
+  inset: 0;
+  transform: rotate(-24deg);
+  opacity: 0.8;
+}
+
+.planet-galaxy-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pulsar-core {
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  margin: calc(var(--u) * -2.5) 0 0 calc(var(--u) * -2.5);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 calc(var(--u) * 4) calc(var(--u) * 1.5) rgba(220, 205, 255, 0.95),
+    0 0 calc(var(--u) * 14) calc(var(--u) * 5) rgba(139, 92, 246, 0.6);
+  animation: pulsar-beat 2.4s ease-in-out infinite;
+}
+
+.pulsar-beams {
+  inset: 0;
+  animation: spin 9s linear infinite;
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(150, 120, 255, 0) 16%, rgba(222, 208, 255, 0.9) 50%, rgba(150, 120, 255, 0) 84%, transparent 100%) center / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 8%, rgba(139, 92, 246, 0.22) 50%, transparent 92%) center / 100% calc(var(--u) * 7) no-repeat;
+  filter: blur(0.6px);
+  transform: rotate(24deg);
+}
+
+.pulsar-ring {
+  inset: 38%;
+  border: 1px solid rgba(190, 170, 255, 0.55);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pulsar-ring 5s ease-out infinite;
+}
+
+.pulsar-ring-two {
+  animation-delay: -2.5s;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(384deg);
+  }
+}
+
+@keyframes pulsar-beat {
+  50% {
+    transform: scale(0.82);
+    opacity: 0.8;
+  }
+}
+
+@keyframes pulsar-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* ---- HUD ----------------------------------------------------------------- */
+
+.cosmos-hud {
+  position: fixed;
+  top: 50%;
+  left: 14px;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink-3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  pointer-events: none;
+  text-transform: uppercase;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.cosmos-hud b {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.cosmos-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7cf8b4;
+  box-shadow: 0 0 10px rgba(124, 248, 180, 0.8);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.cosmos-hud-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--line-2);
+}
+
+@media (min-width: 1360px) {
+  .cosmos-hud {
+    display: flex;
+  }
+}
+
+/* ---- Hero — leaves the right side to the black hole ---------------------- */
+
+.hero {
+  display: block;
+  width: 100%;
+  min-height: calc(100svh - var(--header-h));
+  margin-left: 0;
+  overflow: visible;
+  padding: clamp(84px, 11vh, 118px) 0 30px;
+  border-bottom: 0;
+}
+
+.hero::before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 0 -56px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 52% 62% at 24% 48%, rgba(5, 4, 10, 0.74), transparent 72%);
+}
+
+.hero .hero-inner {
+  display: flex;
+  width: 100%;
+  min-height: calc(100svh - var(--header-h) - clamp(84px, 11vh, 118px) - 30px);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 36px;
+  margin: 0;
+}
+
+.hero .hero-copy {
+  margin-block: auto;
+  max-width: 800px;
+}
+
+.hero .hero-copy h1 {
+  margin: 22px 0 20px;
+  font-size: clamp(48px, 4.7vw, 74px);
+}
+
+.hero .hero-actions {
+  margin-top: 24px;
+}
+
+.hero .hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+
+.hero .hero-socials,
+.hero .hero-tags {
+  margin-top: 0;
+}
+
+.hero-stats {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 26px;
+  padding: 12px 14px 12px 12px;
+  border: 1px solid rgba(196, 181, 253, 0.16);
+  border-radius: 24px;
+  background: linear-gradient(150deg, rgba(20, 15, 36, 0.62), rgba(9, 7, 16, 0.5));
+  box-shadow:
+    0 30px 80px -40px rgba(60, 23, 130, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.hero-stats .hero-personal-note {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.hero-stats .proof-grid {
+  display: flex;
+  gap: 0;
+  transform: none;
+}
+
+.hero-stats .proof-grid div {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 26px;
+  border: 0;
+  border-left: 1px solid var(--line-2);
+  border-radius: 0;
+  background: none;
+}
+
+.hero-stats .proof-grid div:hover {
+  background: none;
+  transform: none;
+}
+
+.hero-stats .proof-grid span {
+  font-size: 24px;
+}
+
+.hero-stats .proof-grid p {
+  margin-top: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .hero-stats .proof-grid div {
+    padding: 2px 18px;
+  }
+}
+
+@media (max-width: 899px) {
+  .hero {
+    padding: clamp(40svh, 340px, 46svh) 0 28px;
+  }
+
+  .hero::before {
+    inset: 0 -24px;
+    background: linear-gradient(180deg, transparent 12%, rgba(5, 4, 10, 0.7) 40%, rgba(5, 4, 10, 0.5) 100%);
+  }
+
+  .hero .hero-inner {
+    min-height: 0;
+    align-items: stretch;
+    gap: 34px;
+  }
+
+  .hero .hero-copy {
+    margin-block: 0;
+  }
+
+  .hero-stats {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .hero-stats .hero-personal-note {
+    width: 100%;
+    border-radius: 18px;
+  }
+
+  .hero-stats .proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hero-stats .proof-grid div {
+    padding: 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .hero-stats .proof-grid span {
+    font-size: 26px;
+  }
+
+  .hero-stats .proof-grid p {
+    white-space: normal;
+  }
+
+}
+
+/* ---- Sections breathe: let the sky show through -------------------------- */
+
+main.shell,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet *,
+  .cosmos-hud-dot {
+    animation: none !important;
+  }
+}
+
+/* Glass panels let the nebulae and planets breathe through. */
+.product-os {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(109, 40, 217, 0.16), transparent 36%),
+    linear-gradient(180deg, rgba(17, 12, 30, 0.6), rgba(8, 6, 13, 0.7));
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+/* ---- Draggable black hole ------------------------------------------------ */
+
+.cosmos-hole-grab {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.cosmos-hole-grab.is-grabbing {
+  cursor: grabbing;
+}
+
+html.is-dragging-hole,
+html.is-dragging-hole * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.cosmos-hole-hint {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background:
+    radial-gradient(130% 150% at 20% -30%, rgba(255, 255, 255, 0.28), transparent 56%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 26px -10px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  color: rgba(244, 242, 250, 0.9);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  opacity: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  animation: hole-hint-float 3.2s ease-in-out infinite;
+}
+
+@media (pointer: coarse) and (max-width: 899px) {
+  .cosmos-hole-hint {
+    display: inline-flex;
+  }
+}
+
+.cosmos-hole-hint svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.cosmos-hole-grab.is-touched .cosmos-hole-hint {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  animation: none;
+}
+
+@keyframes hole-hint-float {
+  0%,
+  100% {
+    margin-bottom: 0;
+  }
+  50% {
+    margin-bottom: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-hole-hint {
+    animation: none;
+  }
+}

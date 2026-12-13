@@ -303,8 +303,9 @@ export const uzDictionary = {
   header: {
     nav: [
       { href: '#projects', label: 'LOYIHALAR' },
+      { href: '#about', label: 'MEN HAQIMDA' },
       { href: '#process', label: 'JARAYON' },
-      { href: '#stack', label: 'STEK' },
+      { href: '#stack', label: 'EKOTIZIM' },
       { href: '#journey', label: 'YO‘L' },
       { href: '#contact', label: 'ALOQA' },
     ],
@@ -322,17 +323,9 @@ export const uzDictionary = {
     subtitleStart: 'Men ',
     subtitleStrong: 'Telegram Mini Apps, to‘lov tizimlari va masshtablanuvchi veb-platformalar',
     subtitleEnd: 'ni — g‘oyadan ishga tushirish va qo‘llab-quvvatlashgacha yarataman.',
-    proof:
-      'So‘nggi bir necha yil ichida 50 000 dan ortiq inson foydalangan bir nechta tijoriy mahsulotni ishga tushirdim.',
-    proofStrong:
-      'Arxitekturani loyihalayman, funksionallikni ishlab chiqaman va mahsulotlarni ishga tushirilgandan keyin ham rivojlantiraman.',
     viewProjects: 'LOYIHALARNI KO‘RISH',
     about: 'MEN HAQIMDA',
     resume: 'REZYUME',
-    profileKicker: 'SHAHRIZOD / O‘ZBEKISTON',
-    profileTitle: 'Mahsulotlarimdan 50 000 dan ortiq inson foydalanadi.',
-    profileText:
-      'To‘liq ishlab chiqish sikli: Telegram Mini Apps, to‘lovlar va zamonaviy veb-platformalar.',
     metrics: [
       ['50 000+', 'Foydalanuvchi'],
       ['30 000+', 'Qayta ishlangan buyurtma'],
@@ -401,12 +394,6 @@ export const uzDictionary = {
     lead: 'Men O‘zbekistondan Fullstack Product Engineerman. Telegram Mini Apps, to‘lov tizimlari va veb-platformalarni loyihalayman, ishga tushiraman va real foydalanish asosida rivojlantiraman.',
     p1: 'Texnologiya men uchun vosita. Tushunarli foydalanuvchi ssenariysi, ishlaydigan biznes mantiqi va qo‘llab-quvvatlash hamda masshtablash mumkin bo‘lgan mahsulot muhimroq.',
     p2: '',
-    metricsLabel: 'Mahsulotlar bo‘yicha tajriba',
-    metrics: [
-      ['3+', 'Yillik tajriba'],
-      ['5+', 'Ishga tushirilgan mahsulot'],
-      ['50 000+', 'Foydalanuvchi'],
-    ],
     status: 'HAMKORLIK UCHUN OCHIQMAN',
     portraitLabel: 'Shahrizod dasturchi profili',
   },
@@ -643,8 +630,8 @@ export const uzDictionary = {
         'STARS PAY',
         'Qayta ishlatiladigan arxitektura va operatsion avtomatizatsiyaga asoslangan yangi to‘lov mahsuloti.',
         [
-          ['50 000+', 'foydalanuvchi'],
-          ['30 000+', 'buyurtma'],
+          ['24/7', 'avtomatlashtirish'],
+          ['UZS', 'mahalliy to‘lovlar'],
         ],
         ['PAYMENTS', 'FASTAPI', 'POSTGRESQL'],
       ],

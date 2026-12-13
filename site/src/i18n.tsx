@@ -316,8 +316,9 @@ const dictionaries = {
     header: {
       nav: [
         { href: '#projects', label: 'PROJECTS' },
+        { href: '#about', label: 'ABOUT' },
         { href: '#process', label: 'PROCESS' },
-        { href: '#stack', label: 'STACK' },
+        { href: '#stack', label: 'ECOSYSTEM' },
         { href: '#journey', label: 'JOURNEY' },
         { href: '#contact', label: 'CONTACT' },
       ],
@@ -335,16 +336,9 @@ const dictionaries = {
       subtitleStart: 'I develop ',
       subtitleStrong: 'Telegram Mini Apps, payment systems and scalable web platforms',
       subtitleEnd: ' — from idea to launch and ongoing support.',
-      proof:
-        'Over the last few years, I have launched several commercial products used by more than 50,000 people.',
-      proofStrong:
-        'I design the architecture, build the functionality and support products after launch.',
       viewProjects: 'VIEW PROJECTS',
       about: 'ABOUT ME',
       resume: 'RESUME',
-      profileKicker: 'Shahrizod / Uzbekistan',
-      profileTitle: 'More than 50,000 people use my products.',
-      profileText: 'Built end to end: Telegram Mini Apps, payments and modern web platforms.',
       metrics: [
         ['50,000+', 'Users'],
         ['30,000+', 'Orders processed'],
@@ -413,12 +407,6 @@ const dictionaries = {
       lead: "I'm a Fullstack Product Engineer from Uzbekistan. I design and launch Telegram Mini Apps, payment systems and web platforms, then develop them around real usage.",
       p1: 'Technology is a tool. Clear user flows, sound business logic and a product that can be supported and scaled matter more.',
       p2: '',
-      metricsLabel: 'Product experience',
-      metrics: [
-        ['3+', 'Years building'],
-        ['5+', 'Products launched'],
-        ['50,000+', 'Users'],
-      ],
       status: 'OPEN FOR COLLABORATIONS',
       portraitLabel: 'Shahrizod developer profile',
     },
@@ -651,8 +639,8 @@ const dictionaries = {
           'STARS PAY',
           'A new payment product built on reusable architecture and operational automation.',
           [
-            ['50,000+', 'users'],
-            ['30,000+', 'orders'],
+            ['24/7', 'automation'],
+            ['UZS', 'local payments'],
           ],
           ['PAYMENTS', 'FASTAPI', 'POSTGRESQL'],
         ],
@@ -804,8 +792,9 @@ const dictionaries = {
     header: {
       nav: [
         { href: '#projects', label: 'ПРОЕКТЫ' },
+        { href: '#about', label: 'ОБО МНЕ' },
         { href: '#process', label: 'ПРОЦЕСС' },
-        { href: '#stack', label: 'СТЕК' },
+        { href: '#stack', label: 'ЭКОСИСТЕМА' },
         { href: '#journey', label: 'ПУТЬ' },
         { href: '#contact', label: 'КОНТАКТ' },
       ],
@@ -818,22 +807,14 @@ const dictionaries = {
       skip: 'Перейти к содержимому',
     },
     hero: {
-      pill: 'FULLSTACK PRODUCT ENGINEER',
+      pill: 'FULLSTACK-ИНЖЕНЕР ПРОДУКТОВ',
       title: 'Создаю продукты для 50 000+ пользователей',
       subtitleStart: 'Разрабатываю ',
       subtitleStrong: 'Telegram Mini Apps, платежные системы и масштабируемые веб-платформы',
       subtitleEnd: ' — от идеи до запуска и поддержки.',
-      proof:
-        'За последние несколько лет запустил несколько коммерческих продуктов, которыми воспользовались более 50 000 человек.',
-      proofStrong:
-        'Проектирую архитектуру, разрабатываю функциональность и сопровождаю продукты после запуска.',
       viewProjects: 'СМОТРЕТЬ ПРОЕКТЫ',
       about: 'ОБО МНЕ',
       resume: 'РЕЗЮМЕ',
-      profileKicker: 'SHAHRIZOD / UZBEKISTAN',
-      profileTitle: 'Мои продукты используют более 50 000 человек.',
-      profileText:
-        'Полный цикл разработки: Telegram Mini Apps, платежи и современные веб-платформы.',
       metrics: [
         ['50 000+', 'Пользователей'],
         ['30 000+', 'Обработанных заказов'],
@@ -902,12 +883,6 @@ const dictionaries = {
       lead: 'Я — Fullstack Product Engineer из Узбекистана. Проектирую и запускаю Telegram Mini Apps, платежные системы и веб-платформы, а затем развиваю их на основе реального использования.',
       p1: 'Технологии для меня — инструмент. Важнее понятный сценарий, рабочая бизнес-логика и продукт, который можно поддерживать и масштабировать.',
       p2: '',
-      metricsLabel: 'Опыт в продуктах',
-      metrics: [
-        ['3+', 'Года разработки'],
-        ['5+', 'Запущенных продуктов'],
-        ['50 000+', 'Пользователей'],
-      ],
       status: 'ОТКРЫТ ДЛЯ СОТРУДНИЧЕСТВА',
       portraitLabel: 'Профиль разработчика Шахризода',
     },
@@ -1144,8 +1119,8 @@ const dictionaries = {
           'STARS PAY',
           'Новый платежный продукт на переиспользуемой архитектуре и операционной автоматизации.',
           [
-            ['50 000+', 'пользователей'],
-            ['30 000+', 'заказов'],
+            ['24/7', 'автоматизация'],
+            ['UZS', 'локальные платежи'],
           ],
           ['PAYMENTS', 'FASTAPI', 'POSTGRESQL'],
         ],

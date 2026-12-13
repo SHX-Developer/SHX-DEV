@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { AnimatedSection } from '../components/ui/AnimatedSection';
-import { SectionFX } from '../components/ui/SectionFX';
 import { useLanguage } from '../i18n';
+import { Scramble } from '../components/ui/Scramble';
 
 export const TimelineSection = () => {
   const { language, t } = useLanguage();
@@ -10,31 +10,31 @@ export const TimelineSection = () => {
   const copy = {
     ru: {
           eyebrow: 'Путь продукта',
-          title: 'Одна линия времени.',
-          accent: 'Без повторов.',
+          title: 'Путь продуктов.',
+          accent: '2023 — сегодня.',
           subtitle:
             'Запуски, рост, текущее состояние и следующий этап — в одной последовательной истории.',
-          evidence: 'РЕАЛЬНЫЙ РОСТ · 2023—СЕЙЧАС',
+          evidence: 'РОСТ · 2023—СЕЙЧАС',
           now: 'СЕЙЧАС И ДАЛЬШЕ',
           progress: 'ПРОГРЕСС',
         },
     uz: {
           eyebrow: 'Mahsulot yo‘li',
-          title: 'Yagona vaqt chizig‘i.',
-          accent: 'Takrorlarsiz.',
+          title: 'Mahsulotlar yo‘li.',
+          accent: '2023 — bugun.',
           subtitle:
             'Ishga tushirishlar, o‘sish, joriy holat va keyingi qadam — barchasi bitta izchil hikoyada.',
-          evidence: 'REAL O‘SISH · 2023—HOZIR',
+          evidence: 'O‘SISH · 2023—HOZIR',
           now: 'HOZIR VA KEYIN',
           progress: 'JARAYON',
         },
     en: {
           eyebrow: 'Product journey',
-          title: 'One continuous timeline.',
-          accent: 'No repeated story.',
+          title: 'Product timeline.',
+          accent: '2023 — today.',
           subtitle:
             'Launches, growth, the current state and the next move — in one connected narrative.',
-          evidence: 'VERIFIED GROWTH · 2023—NOW',
+          evidence: 'GROWTH · 2023—NOW',
           now: 'NOW & NEXT',
           progress: 'PROGRESS',
         },
@@ -47,10 +47,9 @@ export const TimelineSection = () => {
 
   return (
     <AnimatedSection id="journey" className="timeline-v2">
-      <SectionFX variant="timeline" />
       <div className="timeline-v2-layout">
         <div className="timeline-v2-heading">
-          <span className="eyebrow">{copy.eyebrow}</span>
+          <span className="eyebrow"><Scramble text={copy.eyebrow} /></span>
           <h2 className="section-title">
             {copy.title}
             <br />
@@ -70,7 +69,7 @@ export const TimelineSection = () => {
             transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
           />
 
-          {t.journey.items.map(([year, phase, product, description, metrics, tags], index) => (
+          {t.journey.items.map(([year, phase, product, description, metrics], index) => (
             <motion.article
               className="timeline-v2-event"
               initial={reducedMotion ? false : { opacity: 0, x: 26 }}
@@ -98,11 +97,6 @@ export const TimelineSection = () => {
                     </span>
                   ))}
                 </div>
-                <div className="timeline-v2-tags">
-                  {tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
               </div>
             </motion.article>
           ))}
@@ -127,7 +121,7 @@ export const TimelineSection = () => {
 
               <div className="timeline-v2-roadmap">
                 {t.current.items.map(
-                  ([status, statusLabel, title, description, progress, updated, priority]) => (
+                  ([status, statusLabel, title, description]) => (
                     <div data-status={status} key={title}>
                       <span className="timeline-v2-roadmap-status">
                         <i />
@@ -137,22 +131,6 @@ export const TimelineSection = () => {
                         <strong>{title}</strong>
                         <p>{description}</p>
                       </div>
-                      <span className="timeline-v2-progress">
-                        <small>
-                          {copy.progress} · {priority} · {updated}
-                        </small>
-                        <span>
-                          <motion.i
-                            initial={reducedMotion ? false : { width: 0 }}
-                            whileInView={
-                              reducedMotion ? undefined : { width: `${progress}%` }
-                            }
-                            viewport={{ once: true, amount: 0.6 }}
-                            transition={{ duration: 1, delay: 0.2 }}
-                          />
-                        </span>
-                        <strong>{progress}%</strong>
-                      </span>
                     </div>
                   ),
                 )}

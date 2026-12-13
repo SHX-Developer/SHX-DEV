@@ -1,0 +1,218 @@
+export const blackHoleVertex = /* glsl */ `
+attribute vec2 a_pos;
+void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+`;
+
+/**
+ * Ray-marched Schwarzschild black hole with a turbulent, Doppler-beamed
+ * accretion disk in a violet palette. Output is premultiplied-alpha so the
+ * event horizon occludes the starfield behind it while lensed light stays
+ * additive.
+ */
+export const blackHoleFragment = /* glsl */ `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+
+uniform vec2  u_res;
+uniform float u_time;
+uniform vec3  u_cam;
+uniform vec2  u_center;
+uniform float u_fov;
+uniform float u_steps;
+uniform float u_fade;
+uniform float u_roll;
+uniform float u_detail;
+
+float hash(vec3 p){
+  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x){
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+        mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+        mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+    f.z);
+}
+
+float fbm(vec3 p){
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++){
+    v += a * noise(p);
+    p *= 2.03;
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Everything behind the hole, sampled along the *bent* ray: pinprick stars and a
+// faint nebula. Because it is looked up by the deflected direction, the lens
+// stretches it into arcs and an Einstein ring, and rotating the camera sweeps
+// the whole warped sky around the shadow.
+vec3 lensedSky(vec3 dir){
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 3; i++){
+    if (u_detail < 0.5 && i > 0) break;
+    float fi = float(i);
+    float scale = 240.0 + fi * 190.0;
+    vec3 p = dir * scale;
+    vec3 ip = floor(p);
+    float h = hash(ip + fi * 11.7);
+    if (h > 0.985 + fi * 0.004){
+      vec3 fp = fract(p) - 0.5;
+      float b = pow(smoothstep(0.5, 0.0, length(fp)), 5.0);
+      float tw = 0.7 + 0.3 * sin(u_time * (1.0 + h * 4.0) + h * 30.0);
+      vec3 tint = mix(vec3(0.75, 0.7, 1.0), vec3(1.0, 0.82, 0.95), hash(ip + 3.3));
+      col += b * tw * tint * (1.3 + h * 1.6 - fi * 0.25);
+    }
+  }
+  if (u_detail < 0.5) return col;
+  float n = fbm(dir * 2.6 + vec3(1.3, 4.1, 2.2));
+  float cloud = smoothstep(0.42, 0.84, n);
+  vec3 neb = mix(vec3(0.34, 0.1, 0.8), vec3(0.16, 0.3, 0.96), noise(dir * 5.0));
+  col += neb * cloud * 0.4;
+  return col;
+}
+
+vec3 diskColor(vec3 pos, vec3 vel){
+  float r = length(pos.xz);
+  float inner = 2.2;
+  float outer = 9.2;
+  if (r < inner || r > outer) return vec3(0.0);
+
+  float t = (r - inner) / (outer - inner);
+  float ang = atan(pos.z, pos.x);
+  float spin = u_time * (1.5 / pow(r / inner, 1.5));
+
+  float tex = fbm(vec3(ang * 3.0 + spin * 2.0, r * 1.2, spin));
+  float bands = 0.6 + 0.4 * noise(vec3(r * 6.0, ang * 8.0 - spin * 3.0, 0.0));
+
+  // Ring structure: fine concentric lanes, three bold bright rings and two
+  // dark gaps (Cassini-style), so the disk reads as a system of rings.
+  float lanes = 0.8 + 0.2 * sin(r * 24.0 + noise(vec3(r * 3.0, 4.0, 0.0)) * 6.0);
+  float ringA = exp(-pow((r - 3.1) * 5.0, 2.0));
+  float ringB = exp(-pow((r - 4.9) * 4.0, 2.0));
+  float ringC = exp(-pow((r - 7.2) * 3.2, 2.0));
+  float gapA  = exp(-pow((r - 4.0) * 8.0, 2.0));
+  float gapB  = exp(-pow((r - 6.2) * 7.0, 2.0));
+  float structure = lanes * (1.0 + 0.85 * ringA + 0.55 * ringB + 0.4 * ringC);
+  structure *= 1.0 - 0.72 * gapA - 0.6 * gapB;
+
+  // White-hot lip right at the inner edge.
+  float lip = exp(-pow((r - inner) * 4.5, 2.0));
+
+  vec3 hot  = vec3(0.96, 0.80, 1.00);
+  vec3 mid  = vec3(0.58, 0.26, 1.00);
+  vec3 cool = vec3(0.26, 0.05, 0.62);
+  vec3 col = mix(hot, mid, smoothstep(0.0, 0.42, t));
+  col = mix(col, cool, smoothstep(0.38, 1.0, t));
+  col = mix(col, vec3(1.0, 0.96, 1.0), lip * 0.55);
+
+  float bright = (1.0 - smoothstep(0.0, 1.0, t));
+  bright *= 0.55 + 0.95 * tex;
+  bright *= bands;
+  bright *= structure;
+  bright += lip * 0.7;
+  bright *= smoothstep(1.0, 0.82, t);
+  bright *= smoothstep(0.0, 0.08, t);
+
+  vec3 orbitDir = normalize(vec3(-pos.z, 0.0, pos.x));
+  float doppler = dot(orbitDir, normalize(vel));
+  float beam = clamp(1.0 + 0.95 * doppler, 0.22, 2.3);
+  col = mix(col, col + vec3(0.05, 0.32, 0.62), max(0.0, doppler) * 0.6);
+  col = mix(col, col * vec3(1.15, 0.55, 0.9), max(0.0, -doppler) * 0.55);
+
+  return col * bright * beam * 1.9;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - u_center * u_res) / u_res.y;
+  float cr = cos(u_roll);
+  float sr = sin(u_roll);
+  uv = mat2(cr, -sr, sr, cr) * uv;
+
+  vec3 ro = u_cam;
+  vec3 fwd = normalize(-ro);
+  vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
+  vec3 up = cross(fwd, right);
+  vec3 rd = normalize(fwd + (uv.x * right + uv.y * up) * u_fov);
+
+  vec3 pos = ro;
+  vec3 vel = rd;
+  vec3 h = cross(pos, vel);
+  float h2 = dot(h, h);
+
+  vec3 color = vec3(0.0);
+  float transmit = 1.0;
+  float minR = 100.0;
+  bool captured = false;
+
+  for (int i = 0; i < 220; i++){
+    if (float(i) >= u_steps) break;
+    float r = length(pos);
+    minR = min(minR, r);
+
+    if (r < 1.0){ captured = true; break; }
+    if (r > 26.0 && dot(pos, vel) > 0.0) break;
+
+    float stepLen = 0.17 * clamp(r * 0.24, 0.32, 3.2);
+    vec3 prev = pos;
+
+    vec3 acc = -1.5 * h2 * pos / pow(dot(pos, pos), 2.5);
+    vel += acc * stepLen;
+    pos += vel * stepLen;
+
+    float rr = length(pos.xz);
+    if (u_detail > 0.5 && rr > 2.0 && rr < 10.5){
+      float k = (rr - 2.0) / 8.5;
+      float slab = exp(-pow(pos.y / (0.14 + 0.07 * rr), 2.0));
+      vec3 haze = mix(vec3(0.62, 0.34, 1.0), vec3(0.3, 0.08, 0.74), k);
+      color += haze * slab * pow(1.0 - k, 1.6) * stepLen * 0.11 * transmit;
+    }
+
+    if (prev.y * pos.y < 0.0){
+      float f = prev.y / (prev.y - pos.y);
+      vec3 hit = mix(prev, pos, f);
+      vec3 dc = diskColor(hit, vel);
+      float dens = clamp(length(dc) * 0.6, 0.0, 1.0);
+      color += dc * transmit;
+      transmit *= (1.0 - dens * 0.85);
+    }
+  }
+
+  if (!captured){
+    // Fade the warped sky in only around the hole so it melts into the page.
+    float rs = 2.8 / (length(u_cam) * u_fov);
+    float sky = smoothstep(7.5, 2.0, length(uv) / rs);
+    color += lensedSky(normalize(vel)) * transmit * sky;
+  }
+
+  // Photon ring: a razor-thin hot line with a soft halo hugging the shadow.
+  float d = minR - 1.5;
+  float ring = exp(-pow(d * 11.0, 2.0)) + 0.22 * exp(-pow(d * 3.0, 2.0));
+  color += vec3(0.86, 0.72, 1.0) * ring * 0.95 * transmit;
+
+  color = color / (color + vec3(1.0));
+  color = pow(color, vec3(0.66));
+
+  float alpha = max(max(color.r, color.g), color.b);
+  alpha = max(alpha, 1.0 - transmit);
+  if (captured) alpha = 1.0;
+
+  // Soft fall-off towards the viewport edges so the lensing never crops hard.
+  float edge = smoothstep(1.35, 0.55, length(uv));
+  color *= edge;
+  alpha *= edge;
+
+  gl_FragColor = vec4(color, alpha) * u_fade;
+}
+`;

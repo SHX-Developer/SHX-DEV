@@ -1,10 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { AnimatedSection } from '../components/ui/AnimatedSection';
-import { SectionFX } from '../components/ui/SectionFX';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { useLanguage } from '../i18n';
 import { isPerformanceLite } from '../utils/performance';
+import { BrandLogo } from '../components/ui/BrandLogo';
 
 const products = [
   {
@@ -86,36 +86,19 @@ export const EcosystemSection = () => {
     () => new Set(active.infrastructure),
     [active.infrastructure],
   );
-  const liveSystemLabel = {
-    ru: 'СИСТЕМА РАБОТАЕТ',
-    uz: 'TIZIM ISHLAMOQDA',
-    en: 'LIVE SYSTEM',
-  }[language];
-  const modulesLabel = {
-    ru: 'МОДУЛЕЙ',
-    uz: 'MODUL',
-    en: 'MODULES',
-  }[language];
   const activeProductLabel = {
     ru: 'АКТИВНЫЙ ПРОДУКТ',
     uz: 'FAOL MAHSULOT',
     en: 'ACTIVE PRODUCT',
   }[language];
   const operatingSystemLabel = {
-    ru: 'SHX / ОПЕРАЦИОННАЯ СИСТЕМА ПРОДУКТОВ',
-    uz: 'SHX / MAHSULOT OPERATSION TIZIMI',
-    en: 'SHX / PRODUCT OPERATING SYSTEM',
-  }[language];
-  const productOsLabel = {
-    ru: 'PRODUCT OS',
-    uz: 'MAHSULOT OS',
-    en: 'PRODUCT OS',
+    ru: 'SHX / ЭКОСИСТЕМА ПРОДУКТОВ',
+    uz: 'SHX / MAHSULOTLAR EKOTIZIMI',
+    en: 'SHX / PRODUCT ECOSYSTEM',
   }[language];
 
   return (
     <AnimatedSection id="stack" className="ecosystem-v2">
-      <SectionFX variant="ecosystem" />
-      <span id="stack" className="anchor-target" />
       <SectionHeading
         eyebrow={t.ecosystem.eyebrow}
         title={
@@ -137,10 +120,6 @@ export const EcosystemSection = () => {
       >
         <div className="product-os-bar">
           <span>{operatingSystemLabel}</span>
-          <small>
-            <i />
-            {liveSystemLabel}
-          </small>
         </div>
 
         <div className="product-os-canvas">
@@ -175,11 +154,7 @@ export const EcosystemSection = () => {
             }
             transition={{ duration: 3.2, repeat: Infinity }}
           >
-            <small>{productOsLabel}</small>
-            <strong className="product-os-logo" aria-hidden="true">
-              <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
-            </strong>
-            <span>17 {modulesLabel}</span>
+            <BrandLogo size="xl" />
           </motion.div>
 
           {t.ecosystem.products.map(([name, category], index) => {
@@ -197,18 +172,13 @@ export const EcosystemSection = () => {
                 whileHover={reducedMotion ? undefined : { scale: 1.05 }}
                 key={product.id}
               >
-                <span>
-                  {product.mark === 'SHX' ? (
-                    <img
-                      className="site-brand-logo"
-                      src="/brand/Logo.png"
-                      alt=""
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    product.mark
-                  )}
-                </span>
+                {product.mark === 'SHX' ? (
+                  <BrandLogo size="sm" className="product-os-mark" />
+                ) : (
+                  <span className="product-os-mark" aria-hidden="true">
+                    {product.mark}
+                  </span>
+                )}
                 <div>
                   <small>{category}</small>
                   <strong>{name}</strong>
@@ -262,21 +232,6 @@ export const EcosystemSection = () => {
               </motion.div>
             ))}
           </div>
-        </div>
-
-        <div className="product-os-principles" aria-label={t.ecosystem.principlesTitle}>
-          {t.ecosystem.principles.map((principle) => (
-            <span key={principle}>{principle}</span>
-          ))}
-        </div>
-
-        <div className="product-os-benefits">
-          {t.ecosystem.benefits.map((benefit, index) => (
-            <span key={benefit}>
-              <i>{String(index + 1).padStart(2, '0')}</i>
-              {benefit}
-            </span>
-          ))}
         </div>
       </motion.div>
     </AnimatedSection>

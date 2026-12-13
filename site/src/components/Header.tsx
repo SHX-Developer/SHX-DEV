@@ -1,11 +1,14 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { Language } from '../i18n';
 import { useLanguage } from '../i18n';
 import { scrollToSection } from '../utils/scroll';
-import { isPerformanceLite } from '../utils/performance';
+import { useFx } from '../hooks/useFx';
+import { useLiquidGlass } from '../hooks/useLiquidGlass';
+import { EffectsPicker } from './EffectsPicker';
+import { BrandLogo } from './ui/BrandLogo';
 
 const languages: Array<{
   value: Language;
@@ -23,10 +26,13 @@ export const Header = () => {
   const [mobileMenuTop, setMobileMenuTop] = useState(80);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const languageButtonRef = useRef<HTMLButtonElement>(null);
   const languageRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, t } = useLanguage();
-  const performanceLite = isPerformanceLite();
   const languageMenuLabel = {
     ru: 'Язык интерфейса',
     uz: 'Interfeys tili',
@@ -38,10 +44,20 @@ export const Header = () => {
     en: 'Soon',
   }[language];
 
+  // Same edge width / strength as the CYBER DONATE storefront header (GLASS_EDGE 20, GLASS_SCALE 44).
+  const { profile } = useFx();
+  const refracts = profile.refraction !== 'none';
+  useLiquidGlass(innerRef, { radius: 'full', bezel: 20, strength: 44 }, refracts);
+  useLiquidGlass(burgerRef, { radius: 'full', bezel: 16, strength: 34 }, refracts);
+  useLiquidGlass(languageButtonRef, { radius: 'full', bezel: 16, strength: 34 }, refracts);
+
   useEffect(() => {
     const clearActiveAtTop = () => {
       if (window.scrollY < 180) setActiveHref(null);
+      setIsScrolled(window.scrollY > 12);
     };
+
+    clearActiveAtTop();
 
     window.addEventListener('scroll', clearActiveAtTop, { passive: true });
     return () => window.removeEventListener('scroll', clearActiveAtTop);
@@ -88,6 +104,20 @@ export const Header = () => {
   }, [isOpen]);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('menu-open', isOpen);
+    if (!isOpen) return;
+
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 900) setIsOpen(false);
+    };
+    window.addEventListener('resize', closeOnDesktop);
+    return () => {
+      window.removeEventListener('resize', closeOnDesktop);
+      document.documentElement.classList.remove('menu-open');
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false);
@@ -128,17 +158,15 @@ export const Header = () => {
   };
 
   const handleHeaderLight = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (performanceLite) return;
+    if (event.pointerType === 'touch') return;
     const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty('--header-light-opacity', '0.82');
-    event.currentTarget.style.setProperty('--header-light-x', `${event.clientX - rect.left}px`);
-    event.currentTarget.style.setProperty('--header-light-y', `${event.clientY - rect.top}px`);
+    event.currentTarget.style.setProperty('--gl', '1');
+    event.currentTarget.style.setProperty('--gx', `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty('--gy', `${event.clientY - rect.top}px`);
   };
 
   const resetHeaderLight = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.currentTarget.style.setProperty('--header-light-opacity', '0');
-    event.currentTarget.style.setProperty('--header-light-x', '50%');
-    event.currentTarget.style.setProperty('--header-light-y', '50%');
+    event.currentTarget.style.setProperty('--gl', '0');
   };
 
   const chooseLanguage = (nextLanguage: Language) => {
@@ -147,43 +175,53 @@ export const Header = () => {
   };
 
   return (
-    <header className="nav" ref={headerRef}>
+    <header className={`nav${isScrolled ? ' is-scrolled' : ''}${isOpen ? ' is-open' : ''}`} ref={headerRef}>
       <div
         className="nav-inner"
+        ref={innerRef}
         onPointerMove={handleHeaderLight}
         onPointerLeave={resetHeaderLight}
       >
-        <span className="nav-reflection" aria-hidden="true" />
-
-        <a
-          className="brand"
-          href="#top"
-          onClick={(event) => closeAndScroll(event, '#top')}
-        >
-          <span className="brand-mark" aria-hidden="true">
-            <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
+        <a className="brand" href="#top" onClick={(event) => closeAndScroll(event, '#top')}>
+          <BrandLogo size="sm" />
+          <span className="brand-name">
+            SHX<span>DEV</span>
           </span>
-          <span className="brand-name">SHX DEV</span>
         </a>
 
         <nav className="nav-links" aria-label={t.header.primaryNav}>
-          {t.header.nav.map((link) => (
-            <a
-              className={`nav-link${activeHref === link.href ? ' is-active' : ''}`}
-              key={link.href}
-              href={link.href}
-              aria-current={activeHref === link.href ? 'page' : undefined}
-              onClick={(event) => closeAndScroll(event, link.href)}
-            >
-              {link.label}
-            </a>
-          ))}
+          <LayoutGroup id="primary-nav">
+            {t.header.nav.map((link) => {
+              const isActive = activeHref === link.href;
+              return (
+                <a
+                  className={`nav-link${isActive ? ' is-active' : ''}`}
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={(event) => closeAndScroll(event, link.href)}
+                >
+                  {isActive ? (
+                    <motion.span
+                      className="nav-pill"
+                      layoutId="nav-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="nav-link-label">{link.label}</span>
+                </a>
+              );
+            })}
+          </LayoutGroup>
         </nav>
 
         <div className="nav-actions">
+          <EffectsPicker />
           <div className="language-picker" ref={languageRef}>
             <button
               className="language-toggle"
+              ref={languageButtonRef}
               type="button"
               aria-label={t.header.languageLabel}
               aria-expanded={isLanguageOpen}
@@ -193,9 +231,11 @@ export const Header = () => {
                 setIsLanguageOpen((value) => !value);
               }}
             >
-              <span aria-hidden="true">◎</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z" />
+              </svg>
               <strong>{language.toUpperCase()}</strong>
-              <i aria-hidden="true">⌄</i>
             </button>
 
             <AnimatePresence>
@@ -203,10 +243,10 @@ export const Header = () => {
                 <motion.div
                   className="language-menu"
                   role="menu"
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <span className="language-menu-label">{languageMenuLabel}</span>
                   {languages.map((item) => {
@@ -245,22 +285,23 @@ export const Header = () => {
             href="#contact"
             onClick={(event) => closeAndScroll(event, '#contact')}
           >
-            <span className="nav-cta-spark" aria-hidden="true">
-              ✦
-            </span>
             {t.header.cta}
-            <span className="nav-cta-arrow" aria-hidden="true">
-              →
-            </span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
           </a>
 
           <button
             className="menu-toggle"
+            ref={burgerRef}
             type="button"
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label={isOpen ? t.header.menuClose : t.header.menu}
-            onClick={() => setIsOpen((value) => !value)}
+            onClick={() => {
+              setIsLanguageOpen(false);
+              setIsOpen((value) => !value);
+            }}
           >
             <span />
             <span />
@@ -271,27 +312,54 @@ export const Header = () => {
       {createPortal(
         <AnimatePresence>
           {isOpen ? (
-            <motion.nav
-              className="mobile-menu"
-              id="mobile-navigation"
-              style={{ top: mobileMenuTop }}
-              initial={{ opacity: 0, scale: 0.97, y: -8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: -8 }}
-              transition={{ duration: 0.18 }}
-              aria-label={t.header.mobileNav}
-            >
-              {t.header.nav.map((link) => (
+            <>
+              <motion.div
+                className="mobile-scrim"
+                key="scrim"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22 }}
+                onClick={() => setIsOpen(false)}
+                aria-hidden="true"
+              />
+              <motion.nav
+                className="mobile-menu"
+                key="menu"
+                id="mobile-navigation"
+                style={{ top: mobileMenuTop }}
+                initial={{ opacity: 0, scale: 0.94, y: -14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -8 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                aria-label={t.header.mobileNav}
+              >
+                {t.header.nav.map((link, index) => (
+                  <a
+                    className={activeHref === link.href ? 'is-active' : ''}
+                    key={link.href}
+                    href={link.href}
+                    onClick={(event) => closeAndScroll(event, link.href)}
+                  >
+                    <span className="mobile-menu-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="mobile-menu-label">{link.label}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </a>
+                ))}
                 <a
-                  className={activeHref === link.href ? 'is-active' : ''}
-                  key={link.href}
-                  href={link.href}
-                  onClick={(event) => closeAndScroll(event, link.href)}
+                  className="mobile-menu-cta"
+                  href="#contact"
+                  onClick={(event) => closeAndScroll(event, '#contact')}
                 >
-                  {link.label}
+                  {t.header.cta}
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
                 </a>
-              ))}
-            </motion.nav>
+              </motion.nav>
+            </>
           ) : null}
         </AnimatePresence>,
         document.body,

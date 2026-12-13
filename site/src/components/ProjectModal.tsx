@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { Project } from '../data/projects';
 import { useLanguage } from '../i18n';
 import { ArrowRightIcon, CloseIcon, ExternalLinkIcon } from './ui/Icons';
+import { BrandLogo } from './ui/BrandLogo';
 
 type ProjectModalLabels = {
   close: string;
@@ -93,7 +94,7 @@ const ProductPreview = ({
   }[language];
   const renderProjectMark = () =>
     project.title === 'SHX DEV' ? (
-      <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
+      <BrandLogo size="md" />
     ) : (
       project.title.slice(0, 2)
     );
@@ -121,7 +122,7 @@ const ProductPreview = ({
         role="img"
         aria-label={`${project.title}: ${copy.screenshotsSoon}`}
       >
-        <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
+        <BrandLogo size="md" />
         <strong>{project.title}</strong>
         <span>{copy.screenshotsSoon}</span>
       </div>
@@ -189,9 +190,7 @@ const ProductPreview = ({
     return (
       <div className="showcase-system" aria-hidden="true">
         <div className="system-core">
-          <span className="system-core-logo">
-            <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
-          </span>
+          <BrandLogo size="lg" />
           <strong>{project.title}</strong>
         </div>
         {(project.stack ?? project.tags).slice(0, 5).map((item, index) => (

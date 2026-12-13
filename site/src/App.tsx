@@ -1,7 +1,10 @@
 import { motion, useScroll } from 'framer-motion';
 import { useEffect } from 'react';
 import { BackToTop } from './components/BackToTop';
+import { CosmosBackground } from './components/cosmos/CosmosBackground';
 import { Footer } from './components/Footer';
+import { GlassField } from './components/GlassField';
+import { GlassLight } from './components/GlassLight';
 import { Header } from './components/Header';
 import { SiteCursor } from './components/SiteCursor';
 import { LanguageProvider, useLanguage } from './i18n';
@@ -55,7 +58,7 @@ const AppContent = () => {
 
   return (
     <>
-      <div className="top-atmosphere" aria-hidden="true" />
+      <CosmosBackground />
       <motion.div className="scroll-progress" style={{ scaleX: scrollYProgress }} />
       <a className="skip-link" href="#content">
         {t.header.skip}
@@ -74,6 +77,8 @@ const AppContent = () => {
       <Footer />
       <BackToTop />
       <SiteCursor />
+      <GlassLight />
+      <GlassField />
     </>
   );
 };

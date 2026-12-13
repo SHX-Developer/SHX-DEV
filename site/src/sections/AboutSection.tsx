@@ -1,7 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { AnimatedSection } from '../components/ui/AnimatedSection';
-import { SectionFX } from '../components/ui/SectionFX';
 import { useLanguage } from '../i18n';
+import { Scramble } from '../components/ui/Scramble';
+import { BrandLogo } from '../components/ui/BrandLogo';
 
 export const AboutSection = () => {
   const { language, t } = useLanguage();
@@ -24,10 +25,9 @@ export const AboutSection = () => {
 
   return (
     <AnimatedSection id="about" className="about-v2">
-      <SectionFX variant="about" />
       <div className="about-v2-grid">
         <div className="about-v2-statement">
-          <span className="eyebrow">{t.about.eyebrow}</span>
+          <span className="eyebrow"><Scramble text={t.about.eyebrow} /></span>
           <h2 className="section-title">
             {t.about.title}
             <br />
@@ -48,9 +48,7 @@ export const AboutSection = () => {
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="about-v2-person">
-            <span className="about-v2-avatar" aria-hidden="true">
-              <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
-            </span>
+            <BrandLogo size="lg" />
             <div>
               <small>{personalLabel}</small>
               <strong>Shahrizod</strong>
@@ -60,21 +58,6 @@ export const AboutSection = () => {
               <i />
               {t.about.status}
             </span>
-          </div>
-
-          <div className="about-v2-metrics" aria-label={t.about.metricsLabel}>
-            {t.about.metrics.map(([value, label], index) => (
-              <motion.div
-                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-                whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.5, delay: index * 0.08 }}
-                key={label}
-              >
-                <strong>{value}</strong>
-                <span>{label}</span>
-              </motion.div>
-            ))}
           </div>
 
           <div className="about-v2-capabilities">

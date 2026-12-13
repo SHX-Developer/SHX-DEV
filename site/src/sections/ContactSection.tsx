@@ -1,9 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRightIcon, GitHubIcon, MailIcon, TelegramIcon } from '../components/ui/Icons';
 import { AnimatedSection } from '../components/ui/AnimatedSection';
-import { SectionFX } from '../components/ui/SectionFX';
 import { useLanguage } from '../i18n';
 import { isPerformanceLite } from '../utils/performance';
+import { Scramble } from '../components/ui/Scramble';
 
 export const ContactSection = () => {
   const { language, t } = useLanguage();
@@ -79,7 +79,6 @@ export const ContactSection = () => {
 
   return (
     <AnimatedSection id="contact" className="contact-v2">
-      <SectionFX variant="contact" />
       <motion.div
         className="contact-v2-glow"
         animate={
@@ -90,7 +89,7 @@ export const ContactSection = () => {
       />
 
       <div className="contact-v2-heading">
-        <span className="eyebrow">{t.contact.eyebrow}</span>
+        <span className="eyebrow"><Scramble text={t.contact.eyebrow} /></span>
         <h2>
           {t.contact.title}
           <br />

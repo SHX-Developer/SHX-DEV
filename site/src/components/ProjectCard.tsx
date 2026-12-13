@@ -5,6 +5,7 @@ import type { Project } from '../data/projects';
 import { useLanguage } from '../i18n';
 import { isPerformanceLite } from '../utils/performance';
 import { ArrowRightIcon } from './ui/Icons';
+import { BrandLogo } from './ui/BrandLogo';
 
 type ProjectCardProps = {
   project: Project;
@@ -51,12 +52,12 @@ export const ProjectCard = ({
       {!compact || (project.screenshot && !coverFailed) ? (
         <div
           className={`project-preview${compact ? ' compact-project-preview' : ''}`}
-          aria-hidden="true"
+          aria-hidden={project.screenshot && !coverFailed ? undefined : true}
         >
           {project.screenshot && !coverFailed ? (
             <img
               src={project.screenshot}
-              alt=""
+              alt={`${project.title} — preview`}
               loading="lazy"
               decoding="async"
               onError={() => setCoverFailed(true)}
@@ -84,7 +85,7 @@ export const ProjectCard = ({
         </div>
       ) : (
         <div className="project-preview-placeholder" aria-label={previewPending}>
-          <img className="site-brand-logo" src="/brand/Logo.png" alt="" />
+          <BrandLogo size="lg" />
           <span>{previewPending}</span>
         </div>
       )}
@@ -94,7 +95,7 @@ export const ProjectCard = ({
         <h3 className="card-title">{project.title}</h3>
         {!compact && project.stats?.length ? (
           <div className="project-stats">
-            {project.stats.slice(0, 4).map(([value, label]) => (
+            {project.stats.slice(0, 2).map(([value, label]) => (
               <div key={`${value}-${label}`}>
                 <strong>{value}</strong>
                 <span>{label}</span>

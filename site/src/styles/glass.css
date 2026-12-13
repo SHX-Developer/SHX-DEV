@@ -1,0 +1,1278 @@
+/* ==========================================================================
+   Liquid glass — ported from the CYBER DONATE storefront (desktop-store.css,
+   globals.css "Liquid glass bottom navigation", admin-glass.css).
+
+   The material is CLEAR glass, not frosted milk:
+     · almost no fill — a faint white→transparent gradient with a violet tint
+     · very light blur (1–4px) with boosted saturation/brightness
+     · on Chromium the rim also refracts the backdrop (SVG displacement map)
+     · a hairline specular rim: bright top-left and bottom-right, dark between
+     · a soft drop shadow
+   Big content cards use the same recipe with a slightly stronger blur.
+   ========================================================================== */
+
+@property --gl {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+:root {
+  --header-h: calc(76px + env(safe-area-inset-top, 0px));
+
+  /* pointer light, set from JS on the surface under the cursor */
+  --glass-light: radial-gradient(
+    260px circle at var(--gx, 50%) var(--gy, -30%),
+    rgba(255, 255, 255, calc(var(--gl, 0) * 0.13)),
+    transparent 64%
+  );
+
+  /* body of a glass bar / capsule */
+  --glass-body:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)),
+    rgba(112, 72, 214, 0.09);
+  --glass-clear-filter: blur(4px) saturate(1.7) brightness(1.06);
+  --glass-chip-filter: blur(4px) saturate(1.7) brightness(1.06);
+  --glass-refract-filter: blur(1px) saturate(1.7) brightness(1.06);
+
+  /* hairline rim, painted through a mask so only the edge shows */
+  --glass-rim: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.07) 38%,
+    rgba(255, 255, 255, 0.05) 62%,
+    rgba(255, 255, 255, 0.46)
+  );
+
+  /* solid violet action */
+  --glass-action: linear-gradient(180deg, #a07cff, #6b43e6);
+  --glass-action-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 26px rgba(107, 67, 230, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Brand mark — identical tile everywhere, only the size changes
+   -------------------------------------------------------------------------- */
+
+.brand-logo {
+  --s: 46px;
+  display: inline-grid;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  place-items: center;
+  border-radius: 31%;
+}
+
+/* the logo tile carries more violet than a plain chip */
+.brand-logo::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+    rgba(112, 72, 214, 0.26);
+}
+
+.brand-logo img {
+  display: block;
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
+  pointer-events: none;
+  user-select: none;
+}
+
+.brand-logo-xs {
+  --s: 30px;
+}
+
+.brand-logo-sm {
+  --s: 40px;
+}
+
+.brand-logo-md {
+  --s: 48px;
+}
+
+.brand-logo-lg {
+  --s: 64px;
+}
+
+.brand-logo-xl {
+  --s: 92px;
+}
+
+/* --------------------------------------------------------------------------
+   Clear-glass pieces (pseudo-element body + masked rim)
+   Applies to: the header capsule, the language chip and the burger.
+   -------------------------------------------------------------------------- */
+
+.nav-inner,
+.language-toggle,
+.menu-toggle {
+  position: relative;
+  isolation: isolate;
+}
+
+.nav-inner::before,
+.language-toggle::before,
+.menu-toggle::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-body);
+  -webkit-backdrop-filter: var(--glass-clear-filter);
+  backdrop-filter: var(--glass-clear-filter);
+  content: '';
+  pointer-events: none;
+}
+
+/* Chromium: the backdrop also bends around the rim (filter id set from JS). */
+.is-refracting::before {
+  -webkit-backdrop-filter: var(--glass-filter) var(--glass-refract-filter);
+  backdrop-filter: var(--glass-filter) var(--glass-refract-filter);
+}
+
+.nav-inner::after,
+.language-toggle::after,
+.menu-toggle::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: '';
+  pointer-events: none;
+}
+
+.nav-inner > *,
+.language-toggle > *,
+.menu-toggle > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  height: var(--header-h);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 0 0;
+  pointer-events: none;
+}
+
+.nav-inner {
+  display: grid;
+  width: min(1264px, calc(100% - 48px));
+  height: 62px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0 auto;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  box-shadow:
+    0 16px 40px rgba(4, 2, 16, 0.46),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+}
+
+.brand {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  justify-self: start;
+  color: #fff;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.brand .brand-logo {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand:hover .brand-logo {
+  transform: rotate(-4deg) scale(1.06);
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.brand-name span {
+  margin-left: 0.42em;
+  color: #c4a8ff;
+  font-weight: 600;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-link {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  height: 42px;
+  align-items: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: rgba(244, 239, 255, 0.78);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.nav-link-label {
+  position: relative;
+  z-index: 1;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nav-link.is-active {
+  color: #fff;
+}
+
+/* The active lens glides between links (framer-motion layoutId). */
+.nav-pill {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(167, 128, 255, 0.78), rgba(112, 66, 236, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 20px rgba(112, 66, 236, 0.4);
+}
+
+.nav-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 10px;
+}
+
+.language-toggle,
+.menu-toggle {
+  display: inline-flex;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: 0 8px 20px rgba(4, 2, 16, 0.36);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.language-toggle {
+  padding: 0 16px 0 14px;
+}
+
+.language-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #e8dcff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.language-toggle strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.language-toggle:hover,
+.menu-toggle:hover {
+  transform: translateY(-1px);
+}
+
+.language-toggle:active,
+.menu-toggle:active {
+  transform: scale(0.94);
+}
+
+.nav-cta {
+  display: inline-flex;
+  height: 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: var(--glass-action);
+  box-shadow: var(--glass-action-shadow);
+  color: #fff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.14s ease,
+    filter 0.14s ease;
+}
+
+.nav-cta svg,
+.mobile-menu a svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.nav-cta:hover svg {
+  transform: translateX(3px);
+}
+
+/* Burger — only on narrow screens. */
+.menu-toggle {
+  display: none;
+  width: 46px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 17px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-toggle[aria-expanded='true'] span:first-child {
+  transform: translateY(3.5px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded='true'] span:last-child {
+  transform: translateY(-3.5px) rotate(-45deg);
+}
+
+/* Language popover — same as the storefront's account menu */
+.language-picker {
+  position: relative;
+}
+
+.language-menu {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 232px;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 24px;
+  transform-origin: top right;
+}
+
+.language-menu-label {
+  padding: 8px 12px 6px;
+  color: rgba(222, 208, 255, 0.54);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.language-menu button {
+  display: grid;
+  height: 46px;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: rgba(244, 239, 255, 0.86);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.language-menu button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.language-menu button.is-selected {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07)),
+    rgba(150, 100, 230, 0.2);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.4),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.language-menu i {
+  color: #c4a8ff;
+  font-style: normal;
+}
+
+.language-flag {
+  font-size: 18px;
+}
+
+/* Effects picker — shares the language picker's toggle and popover */
+.fx-menu {
+  min-width: 268px;
+}
+
+.fx-menu button {
+  height: auto;
+  min-height: 54px;
+  padding-block: 8px;
+}
+
+.fx-row-text {
+  display: grid;
+  gap: 1px;
+}
+
+.fx-row-text small {
+  color: rgba(222, 208, 255, 0.56);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.fx-bars {
+  display: inline-flex;
+  height: 18px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.fx-bars em {
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.fx-bars em.is-on {
+  background: #c4a8ff;
+}
+
+/* The toggle is just the signal bars: the tier's name lives in the popover. */
+.fx-toggle {
+  width: 46px;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .fx-menu {
+    right: -52px;
+    min-width: min(268px, calc(100vw - 32px));
+  }
+}
+
+/* Mobile menu — the storefront's glass sheet, opened under the header */
+.mobile-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(40, 20, 90, 0.34), rgba(4, 2, 10, 0.6));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.mobile-menu {
+  position: fixed;
+  right: 12px;
+  left: 12px;
+  z-index: 90;
+  display: grid;
+  max-height: calc(100svh - var(--header-h) - 16px);
+  gap: 4px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 30px;
+  transform-origin: top center;
+}
+
+.mobile-menu a {
+  display: grid;
+  min-height: clamp(46px, 7.2svh, 58px);
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 0 16px;
+  border-radius: 21px;
+  color: rgba(244, 239, 255, 0.88);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.mobile-menu a:active {
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(0.985);
+}
+
+.mobile-menu-index {
+  color: #c4a8ff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.mobile-menu a > svg {
+  color: rgba(222, 208, 255, 0.5);
+}
+
+/* active row = the storefront's clear glass pill */
+.mobile-menu a.is-active {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07)),
+    rgba(150, 100, 230, 0.16);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.45),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.18);
+  color: #fff;
+}
+
+.mobile-menu a.is-active > svg {
+  color: #fff;
+}
+
+.mobile-menu a.mobile-menu-cta {
+  display: flex;
+  min-height: 54px;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--glass-action);
+  box-shadow: var(--glass-action-shadow);
+  color: #fff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+html.menu-open {
+  overflow: hidden;
+}
+
+@media (max-width: 1239px) {
+  .nav-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  .nav-link {
+    padding: 0 11px;
+    letter-spacing: 0.1em;
+  }
+}
+
+@media (max-width: 899px) {
+  :root {
+    --header-h: calc(68px + env(safe-area-inset-top, 0px));
+  }
+
+  .nav {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+
+  .nav-inner {
+    width: calc(100% - 24px);
+    height: 58px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 6px 0 8px;
+  }
+
+  .nav-links,
+  .nav-cta {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 900px) {
+  .mobile-menu,
+  .mobile-scrim {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-toggle span,
+  .nav-cta,
+  .nav-cta svg,
+  .brand .brand-logo {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Glass surfaces — the header's material on every card, panel, chip and menu.
+
+   Same recipe as the header capsule above:
+     ::before  clear body, light blur, boosted saturation, refracting rim
+     ::after   hairline specular rim (bright top-left and bottom-right)
+   GlassField (JS) adds the SVG refraction to whatever is near the viewport.
+   Keep this list in step with components/glassSurfaces.ts.
+
+   The pseudo-element rules use :where() (zero specificity) so a surface can
+   restyle its own ::before / ::after below; the host rules use :is() so they
+   beat the older component styles in global.css.
+   ========================================================================== */
+
+:root {
+  --glass-panel-blur: blur(6px) saturate(1.7) brightness(1.06);
+  --glass-panel-refract: blur(2px) saturate(1.7) brightness(1.06);
+  --glass-sheet-blur: blur(18px) saturate(1.7) brightness(1.05);
+  --glass-sheet-refract: blur(10px) saturate(1.7) brightness(1.05);
+
+  /* panels read a touch darker than the header so long text stays legible */
+  --glass-body-panel:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)),
+    linear-gradient(rgba(112, 72, 214, 0.1), rgba(112, 72, 214, 0.1)),
+    linear-gradient(rgba(12, 8, 28, 0.3), rgba(12, 8, 28, 0.3));
+  --glass-body-sheet:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)),
+    linear-gradient(rgba(112, 72, 214, 0.12), rgba(112, 72, 214, 0.12)),
+    linear-gradient(rgba(12, 8, 28, 0.52), rgba(12, 8, 28, 0.52));
+  --glass-body-chip:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    linear-gradient(rgba(112, 72, 214, 0.1), rgba(112, 72, 214, 0.1));
+
+  --glass-rim-hover: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.12) 38%,
+    rgba(255, 255, 255, 0.08) 62%,
+    rgba(255, 255, 255, 0.64)
+  );
+
+  --glass-drop: 0 18px 44px rgba(4, 2, 18, 0.38), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --glass-drop-sm: 0 8px 20px rgba(4, 2, 16, 0.32), 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+:where(
+  .card,
+  .project-tabs,
+  .product-os,
+  .product-os-node,
+  .hero-stats,
+  .process-v2-route article,
+  .project-case-card,
+  .project-detail-card,
+  .about-v2-profile,
+  .timeline-v2-event-copy,
+  .timeline-v2-roadmap,
+  .contact-v2-path,
+  .contact-v2-channels,
+  .project-modal,
+  .language-menu,
+  .mobile-menu,
+  .tag,
+  .pill,
+  .hero-socials a,
+  .btn.ghost,
+  .back-to-top-core,
+  .brand-logo
+) {
+  position: relative;
+}
+
+:is(
+  .card,
+  .project-tabs,
+  .product-os,
+  .product-os-node,
+  .hero-stats,
+  .process-v2-route article,
+  .project-case-card,
+  .project-detail-card,
+  .about-v2-profile,
+  .timeline-v2-event-copy,
+  .timeline-v2-roadmap,
+  .contact-v2-path,
+  .contact-v2-channels,
+  .project-modal,
+  .language-menu,
+  .mobile-menu,
+  .tag,
+  .pill,
+  .hero-socials a,
+  .btn.ghost,
+  .back-to-top-core,
+  .brand-logo
+) {
+  --glass-rim-w: 1.5px;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  box-shadow: var(--glass-drop);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:where(
+  .card,
+  .project-tabs,
+  .product-os,
+  .product-os-node,
+  .hero-stats,
+  .process-v2-route article,
+  .project-case-card,
+  .project-detail-card,
+  .about-v2-profile,
+  .timeline-v2-event-copy,
+  .timeline-v2-roadmap,
+  .contact-v2-path,
+  .contact-v2-channels,
+  .project-modal,
+  .language-menu,
+  .mobile-menu,
+  .tag,
+  .pill,
+  .hero-socials a,
+  .btn.ghost,
+  .back-to-top-core,
+  .brand-logo
+)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-light), var(--glass-body-panel);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
+  content: '';
+  pointer-events: none;
+}
+
+:where(
+  .card,
+  .project-tabs,
+  .product-os,
+  .product-os-node,
+  .hero-stats,
+  .process-v2-route article,
+  .project-case-card,
+  .project-detail-card,
+  .about-v2-profile,
+  .timeline-v2-event-copy,
+  .timeline-v2-roadmap,
+  .contact-v2-path,
+  .contact-v2-channels,
+  .project-modal,
+  .language-menu,
+  .mobile-menu,
+  .tag,
+  .pill,
+  .hero-socials a,
+  .btn.ghost,
+  .back-to-top-core,
+  .brand-logo
+).is-refracting::before {
+  -webkit-backdrop-filter: var(--glass-filter) var(--glass-panel-refract);
+  backdrop-filter: var(--glass-filter) var(--glass-panel-refract);
+}
+
+:where(
+  .card,
+  .project-tabs,
+  .product-os,
+  .product-os-node,
+  .hero-stats,
+  .process-v2-route article,
+  .project-case-card,
+  .project-detail-card,
+  .about-v2-profile,
+  .timeline-v2-event-copy,
+  .timeline-v2-roadmap,
+  .contact-v2-path,
+  .contact-v2-channels,
+  .project-modal,
+  .language-menu,
+  .mobile-menu,
+  .tag,
+  .pill,
+  .hero-socials a,
+  .btn.ghost,
+  .back-to-top-core,
+  .brand-logo
+)::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: var(--glass-rim-w);
+  border-radius: inherit;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: '';
+  pointer-events: none;
+}
+
+/* Small controls: lighter body, thinner rim, smaller shadow. */
+:is(.tag, .pill, .hero-socials a, .btn.ghost, .back-to-top-core, .brand-logo) {
+  --glass-rim-w: 1px;
+  box-shadow: var(--glass-drop-sm);
+}
+
+:where(.tag, .pill, .hero-socials a, .btn.ghost, .back-to-top-core, .brand-logo)::before {
+  background: var(--glass-light), var(--glass-body-chip);
+  -webkit-backdrop-filter: var(--glass-chip-filter);
+  backdrop-filter: var(--glass-chip-filter);
+}
+
+:where(.tag, .pill, .hero-socials a, .btn.ghost, .back-to-top-core, .brand-logo).is-refracting::before {
+  -webkit-backdrop-filter: var(--glass-filter) var(--glass-refract-filter);
+  backdrop-filter: var(--glass-filter) var(--glass-refract-filter);
+}
+
+/* Menus and the project sheet sit on top of busy content: a deeper tint and more blur. */
+:is(.language-menu, .mobile-menu, .project-modal) {
+  box-shadow: 0 24px 60px rgba(3, 1, 12, 0.6);
+}
+
+:where(.language-menu, .mobile-menu, .project-modal)::before {
+  background: var(--glass-light), var(--glass-body-sheet);
+  -webkit-backdrop-filter: var(--glass-sheet-blur);
+  backdrop-filter: var(--glass-sheet-blur);
+}
+
+:where(.language-menu, .mobile-menu, .project-modal).is-refracting::before {
+  -webkit-backdrop-filter: var(--glass-filter) var(--glass-sheet-refract);
+  backdrop-filter: var(--glass-filter) var(--glass-sheet-refract);
+}
+
+/* Per-surface character ------------------------------------------------- */
+
+.back-to-top-core svg {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+
+
+.card::before {
+  background:
+    var(--glass-light),
+    radial-gradient(circle at 12% 0, rgba(var(--project-rgb), 0.16), transparent 46%),
+    var(--glass-body-panel);
+}
+
+.card {
+  cursor: pointer;
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover {
+  --glass-rim: var(--glass-rim-hover);
+  box-shadow: 0 30px 70px rgba(4, 2, 18, 0.5), 0 0 44px -10px rgba(var(--project-rgb), 0.5);
+  transform: translateY(-4px);
+}
+
+.product-os::before {
+  background:
+    var(--glass-light),
+    radial-gradient(circle at 50% 34%, rgba(109, 40, 217, 0.2), transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 42px 42px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 42px 42px,
+    var(--glass-body-panel);
+}
+
+.product-os-node:hover,
+.product-os-node:focus-visible,
+.product-os-node.is-active {
+  --glass-rim: var(--glass-rim-hover);
+  box-shadow: 0 22px 50px rgba(4, 2, 18, 0.5), 0 0 40px -8px rgba(139, 92, 246, 0.55);
+}
+
+.product-os-node:hover::before,
+.product-os-node:focus-visible::before,
+.product-os-node.is-active::before {
+  background:
+    var(--glass-light),
+    radial-gradient(120% 160% at 10% -30%, rgba(167, 139, 250, 0.34), transparent 58%),
+    var(--glass-body-panel);
+}
+
+.hero-stats,
+.contact-v2-channels,
+.contact-v2-path,
+.about-v2-profile,
+.timeline-v2-roadmap,
+.timeline-v2-event-copy {
+  border-radius: 28px;
+}
+
+.project-tabs {
+  border-radius: 22px;
+}
+
+.product-os-node {
+  border-radius: 20px;
+}
+
+.btn,
+.btn.ghost,
+.hero-socials a {
+  border-radius: 999px;
+}
+
+.hero-socials a {
+  width: 46px;
+  height: 46px;
+}
+
+.pill {
+  color: #d4c4ff;
+}
+
+.tag,
+.pill,
+.hero-socials a,
+.btn.ghost {
+  color: var(--ink);
+}
+
+.btn.ghost:hover,
+.hero-socials a:hover,
+.tag:hover {
+  --glass-rim: var(--glass-rim-hover);
+  transform: translateY(-2px);
+}
+
+.btn.primary {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--glass-action);
+  box-shadow: var(--glass-action-shadow);
+}
+
+.btn.primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Smaller tiles sitting inside glass: fill + hairline only, no extra blur. */
+.proof-grid div,
+.project-stats div,
+.project-impact,
+.card-tags span,
+.modal-result-grid div,
+.project-case-columns section,
+.contact-v2-tasks span,
+.showcase-hero-card,
+.architecture-layers > div,
+.hero-personal-note {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    var(--glass-light),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.hero-stats .proof-grid div {
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  background: none;
+  box-shadow: none;
+}
+
+/* Tabs: the active lens is the same violet glass as the header pill. */
+.project-tabs button {
+  border-radius: 999px;
+  border-color: transparent;
+  background: none;
+}
+
+.project-tab-indicator {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(167, 128, 255, 0.78), rgba(112, 66, 236, 0.7));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 20px rgba(112, 66, 236, 0.4);
+}
+
+.project-tabs button.active .project-tab-label {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* One mark tile for every product — same size family as the brand logo. */
+.product-os-node > .product-os-mark {
+  display: inline-grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 31%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+    rgba(112, 72, 214, 0.22);
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 22px rgba(80, 40, 190, 0.45);
+  color: #f1ecff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.product-os-node > .brand-logo {
+  --s: 46px;
+}
+
+/* Logo tiles that live inside other tiles in the project showcase. */
+.showcase-brand:has(.brand-logo),
+.architecture-heading > span:has(.brand-logo),
+.showcase-admin-bar span:has(.brand-logo) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.showcase-brand .brand-logo,
+.architecture-heading .brand-logo,
+.showcase-admin-bar .brand-logo {
+  --s: 32px;
+}
+
+.project-modal-backdrop {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(40, 20, 90, 0.36), rgba(4, 2, 10, 0.64));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ==========================================================================
+   Open layouts that became glass panels
+   ========================================================================== */
+
+.about-v2-profile {
+  padding: 0 32px 28px;
+}
+
+.about-v2-person {
+  padding: 28px 0 26px;
+}
+
+.about-v2-capabilities > div:last-child {
+  border-bottom: 0;
+}
+
+.about-v2-profile > code {
+  padding: 20px 0 0;
+}
+
+.timeline-v2-event {
+  padding-bottom: 26px;
+}
+
+.timeline-v2-event.is-now {
+  padding-bottom: 0;
+}
+
+.timeline-v2-event-copy {
+  padding: 28px 32px 30px;
+  border-radius: 28px;
+}
+
+.timeline-v2-roadmap {
+  margin-top: 26px;
+  padding: 2px 30px;
+}
+
+.timeline-v2-roadmap > div:last-child {
+  border-bottom: 0;
+}
+
+.timeline-v2-marker {
+  padding-top: 26px;
+}
+
+.timeline-v2-marker > i {
+  top: 32px;
+}
+
+.contact-v2-path {
+  padding: 28px 28px 26px;
+  margin-top: 64px;
+}
+
+.contact-v2-path article:last-child {
+  border-right: 0;
+}
+
+.contact-v2-channels {
+  overflow: hidden;
+  margin-top: 22px;
+}
+
+.contact-v2-channels > a:last-child {
+  border-right: 0;
+}
+
+.contact-v2-channels > a:first-child {
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(167, 139, 250, 0.3), transparent 60%),
+    linear-gradient(135deg, rgba(109, 40, 217, 0.22), rgba(109, 40, 217, 0.03));
+}
+
+@media (max-width: 899px) {
+  .about-v2-profile {
+    padding: 0 22px 24px;
+  }
+
+  .timeline-v2-event-copy {
+    padding: 22px 22px 24px;
+  }
+
+  .timeline-v2-roadmap {
+    padding: 2px 22px;
+  }
+
+  .contact-v2-path {
+    padding: 24px 22px;
+  }
+}
+
+@media (hover: none) {
+  .card:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Effects tiers  (html[data-fx], set by utils/effects.ts)
+
+   Every blurred glass layer re-samples whatever is behind it each time that
+   changes, and the sky behind this page moves constantly, so the number of
+   live blurs is the biggest CSS-side cost.
+
+     ultra   everything, plus SVG refraction on every surface
+     high    blurred panels and chips, refracting header           (the design)
+     medium  lighter panel blur, flat chips
+     low     flat translucent glass, one blur only on open menus
+   ========================================================================== */
+
+/* Small nested blurs inside already-blurred panels are Ultra-only. */
+html:not([data-fx='ultra']) :is(.project-tab-indicator, .showcase-thumbnail-index, .hero-showcase) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-fx='medium'] {
+  --glass-panel-blur: blur(4px) saturate(1.5);
+  --glass-chip-filter: none;
+}
+
+html[data-fx='medium'] .mobile-scrim,
+html[data-fx='medium'] .project-modal-backdrop,
+html[data-fx='low'] .mobile-scrim,
+html[data-fx='low'] .project-modal-backdrop,
+html[data-fx='low'] .cosmos-hole-hint,
+html[data-fx='low'] .showcase-carousel-arrow {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-fx='low'] {
+  --glass-clear-filter: none;
+  --glass-panel-blur: none;
+  --glass-chip-filter: none;
+  --glass-sheet-blur: blur(10px);
+
+  /* no blur to soften what is behind, so the fills carry more of the colour */
+  --glass-body:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    linear-gradient(rgba(112, 72, 214, 0.16), rgba(112, 72, 214, 0.16)),
+    linear-gradient(rgba(10, 6, 24, 0.84), rgba(10, 6, 24, 0.84));
+  --glass-body-panel:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    linear-gradient(rgba(112, 72, 214, 0.12), rgba(112, 72, 214, 0.12)),
+    linear-gradient(rgba(12, 8, 28, 0.5), rgba(12, 8, 28, 0.5));
+  --glass-body-chip:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    linear-gradient(rgba(112, 72, 214, 0.16), rgba(112, 72, 214, 0.16)),
+    linear-gradient(rgba(12, 8, 28, 0.32), rgba(12, 8, 28, 0.32));
+}
+
+/* Ambient CSS loops (pulsar, orbiting satellites, HUD pulse) pause on Low. */
+html[data-fx='low'] .cosmos *,
+html[data-fx='low'] .cosmos *::before,
+html[data-fx='low'] .cosmos *::after {
+  animation: none !important;
+}

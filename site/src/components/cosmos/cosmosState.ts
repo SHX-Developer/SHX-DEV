@@ -42,6 +42,16 @@ export const cosmos = {
     swallow: 0,
     /** Scroll progress through the hole's lifetime, 0..1. */
     progress: 0,
+    /** Where the hole rests at the top of the page (progress 0), in viewport px. */
+    restX: 0,
+    restY: 0,
+    /** 0..1: how much of the hole exists right now (birth on load, death on scroll); scales everything. */
+    presence: 0,
+    /**
+     * Tidal infall clock, 0..1: how far the free-fall of the sky has run (see holeWarp.ts).
+     * Zero at the top of the page, one when the whole hero has gone in.
+     */
+    fall: 0,
   },
 };
 
@@ -55,9 +65,26 @@ let targetPx = 0.5;
 let targetPy = 0.5;
 let started = false;
 
+const coarsePointer =
+  typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+let stableWidth = 0;
+let stableHeight = 0;
+
 const measure = () => {
-  cosmos.vw = window.innerWidth;
-  cosmos.vh = window.innerHeight;
+  const width = window.innerWidth;
+  let height = window.innerHeight;
+  // On a phone the address bar slides away while scrolling, which resizes the viewport by
+  // 50-100px on every flick. Re-allocating every canvas on each of those is the classic way to
+  // make a mobile browser run out of memory, so the viewport only counts as changed when its
+  // width changed (rotation) or its height moved by far more than a toolbar.
+  if (coarsePointer && stableWidth === width && Math.abs(height - stableHeight) < 180) {
+    height = Math.max(height, stableHeight);
+  } else {
+    stableWidth = width;
+    stableHeight = height;
+  }
+  cosmos.vw = width;
+  cosmos.vh = height;
   cosmos.maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 };
 

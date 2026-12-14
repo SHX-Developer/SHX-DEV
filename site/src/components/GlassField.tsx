@@ -38,7 +38,8 @@ const refractAllSurfaces = () => {
 
   const scan = () => {
     document.querySelectorAll<HTMLElement>(GLASS_SELECTOR).forEach((element) => {
-      if (watched.has(element)) return;
+      // The hole's torn copies of the hero are flat on purpose.
+      if (watched.has(element) || element.closest('.swallow-layer')) return;
       watched.add(element);
       io.observe(element);
     });
@@ -60,7 +61,7 @@ const refractAllSurfaces = () => {
   scan();
   // The HUD rewrites its text every few frames; that is not a new surface.
   const mutations = new MutationObserver((records) => {
-    const relevant = records.some((record) => !(record.target as Element).closest?.('.cosmos-hud, .cosmos'));
+    const relevant = records.some((record) => !(record.target as Element).closest?.('.cosmos-hud, .cosmos, .swallow-layer'));
     if (relevant) schedule();
   });
   mutations.observe(document.body, { childList: true, subtree: true });

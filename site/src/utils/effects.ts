@@ -5,14 +5,21 @@
  * from the device, then watches real frame times and steps down if the page
  * stutters. A visitor can pin any tier from the header; the choice is remembered.
  *
- * What a tier controls lives in PROFILES; glass.css reads `html[data-fx]` for the
- * CSS side (flat vs blurred glass, decorative animations).
+ * Phones get a second, harder layer on top of the tier: whatever tier is picked, a
+ * phone never gets the desktop budgets (see phoneProfile), because a phone that
+ * runs out of GPU or memory does not stutter, it reloads the page. A crash guard
+ * notices when that happened and drops the next visit into "safe mode".
+ *
+ * What a tier controls lives in PROFILES; glass.css reads `html[data-fx]` and
+ * `html[data-phone]` for the CSS side (flat vs blurred glass, decorative animations).
  */
 
 export type FxTier = 'low' | 'medium' | 'high' | 'ultra';
 export type FxChoice = 'auto' | FxTier;
 
 export type FxProfile = {
+  /** Ray-marched black hole on: false falls back to the flat CSS hole. */
+  hole: boolean;
   /** Ray-marched black hole: pixels rendered per frame (megapixels). */
   holePixels: number;
   holeFps: number;
@@ -33,14 +40,22 @@ export type FxProfile = {
   bodyFps: number;
   /** The hole bends the starfield around it (gravitational lensing). */
   lensStars: boolean;
-  /** Scrolling feeds the sky into the hole: nothing, just stars, or stars + nebula + hero. */
-  swallow: 'none' | 'stars' | 'all';
+  /** Scrolling spaghettifies stars into the hole. */
+  swallowStars: boolean;
+  /** ...and the gas clouds. */
+  swallowNebula: boolean;
+  /**
+   * The hero blocks are torn into this many tidal strips as the hole eats them
+   * (the more strips, the smoother the stretch). 0 leaves the hero alone.
+   */
+  heroBands: number;
 };
 
 export const FX_TIERS: FxTier[] = ['low', 'medium', 'high', 'ultra'];
 
 export const PROFILES: Record<FxTier, FxProfile> = {
   low: {
+    hole: true,
     holePixels: 0.4,
     holeFps: 24,
     holeSteps: 110,
@@ -54,9 +69,12 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     bodyDpr: 1,
     bodyFps: 30,
     lensStars: false,
-    swallow: 'none',
+    swallowStars: false,
+    swallowNebula: false,
+    heroBands: 3,
   },
   medium: {
+    hole: true,
     holePixels: 1.0,
     holeFps: 30,
     holeSteps: 150,
@@ -70,9 +88,12 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     bodyDpr: 1,
     bodyFps: 30,
     lensStars: true,
-    swallow: 'stars',
+    swallowStars: true,
+    swallowNebula: false,
+    heroBands: 8,
   },
   high: {
+    hole: true,
     holePixels: 1.7,
     holeFps: 40,
     holeSteps: 180,
@@ -86,9 +107,12 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     bodyDpr: 1,
     bodyFps: 30,
     lensStars: true,
-    swallow: 'all',
+    swallowStars: true,
+    swallowNebula: true,
+    heroBands: 14,
   },
   ultra: {
+    hole: true,
     holePixels: 2.2,
     holeFps: 60,
     holeSteps: 200,
@@ -102,9 +126,61 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     bodyDpr: 1.5,
     bodyFps: 60,
     lensStars: true,
-    swallow: 'all',
+    swallowStars: true,
+    swallowNebula: true,
+    heroBands: 22,
   },
 };
+
+/**
+ * The hard phone cap. Whatever tier is chosen, a phone gets a tiny, cropped,
+ * low-rate hole, a still sky, flat CSS planets and few strips. Nothing here may
+ * grow with the tier by more than a small step.
+ */
+const phoneProfile = (base: FxProfile, tier: FxTier): FxProfile => {
+  const low = tier === 'low';
+  const medium = tier === 'medium';
+  return {
+    ...base,
+    holePixels: low ? 0.11 : medium ? 0.16 : 0.22,
+    holeFps: low ? 20 : 24,
+    holeSteps: low ? 60 : 78,
+    holeDetail: 0,
+    starFps: 0,
+    starDensity: low ? 0.3 : 0.45,
+    meteors: false,
+    refraction: 'header',
+    bodies: 'css',
+    bodyDetail: 1,
+    bodyDpr: 1,
+    bodyFps: 24,
+    lensStars: !low,
+    swallowStars: !low,
+    swallowNebula: false,
+    heroBands: low ? 3 : medium ? 5 : 7,
+  };
+};
+
+/** What a phone gets after it has crashed (or crawled at the bottom tier): almost nothing animated. */
+const safeProfile = (base: FxProfile): FxProfile => ({
+  ...base,
+  hole: false,
+  holePixels: 0.05,
+  holeFps: 12,
+  holeSteps: 40,
+  holeDetail: 0,
+  starFps: 0,
+  starDensity: 0.25,
+  meteors: false,
+  refraction: 'header',
+  bodies: 'css',
+  bodyDpr: 1,
+  bodyFps: 12,
+  lensStars: false,
+  swallowStars: false,
+  swallowNebula: false,
+  heroBands: 1,
+});
 
 type NavigatorWithHints = Navigator & {
   deviceMemory?: number;
@@ -113,9 +189,21 @@ type NavigatorWithHints = Navigator & {
 
 const CHOICE_KEY = 'shx-fx';
 const AUTO_KEY = 'shx-fx-auto';
+const BOOT_KEY = 'shx-boot';
+const CRASH_KEY = 'shx-crashes';
 
 const isTier = (value: unknown): value is FxTier => FX_TIERS.includes(value as FxTier);
 const isChoice = (value: unknown): value is FxChoice => value === 'auto' || isTier(value);
+
+/** A touch phone (or small tablet): the class of device that reloads the page when it runs out of memory. */
+const detectPhone = () => {
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const small = Math.min(window.screen.width, window.screen.height) <= 900;
+  const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  // iPadOS reports a desktop Mac UA: it is still touch + a handheld GPU.
+  const ipad = /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  return (touch && small) || mobileUa || ipad;
+};
 
 /** First guess for "Auto", from what the browser tells us about the device. */
 const detectTier = (): FxTier => {
@@ -156,25 +244,75 @@ const writeStorage = (storage: Storage, key: string, value: string) => {
   }
 };
 
+const removeStorage = (storage: Storage, key: string) => {
+  try {
+    storage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+};
+
 type FxState = {
   choice: FxChoice;
   tier: FxTier;
   /** What Auto detected / settled on; shown next to "Auto" in the picker. */
   autoTier: FxTier;
+  /** A phone-class device: hard budgets on top of the tier. */
+  phone: boolean;
+  /** The last visit crashed, or even Low crawled: the hole and the heavy effects stay off. */
+  safe: boolean;
 };
 
-const state: FxState = { choice: 'auto', tier: 'high', autoTier: 'high' };
+const state: FxState = { choice: 'auto', tier: 'high', autoTier: 'high', phone: false, safe: false };
 let snapshot: FxState = { ...state };
+let profile: FxProfile = PROFILES.high;
 const listeners = new Set<() => void>();
 let started = false;
+
+const buildProfile = (): FxProfile => {
+  const base = PROFILES[state.tier];
+  const capped = state.phone ? phoneProfile(base, state.tier) : base;
+  return state.safe ? safeProfile(capped) : capped;
+};
 
 const apply = () => {
   const root = document.documentElement;
   root.dataset.fx = state.tier;
+  if (state.phone) root.dataset.phone = '1';
+  else delete root.dataset.phone;
+  if (state.safe) root.dataset.fxSafe = '1';
+  else delete root.dataset.fxSafe;
   // Older rules (global.css) key their calmer motion off this class.
-  root.classList.toggle('performance-lite', state.tier === 'low' || state.tier === 'medium');
+  root.classList.toggle('performance-lite', state.tier === 'low' || state.tier === 'medium' || state.phone);
+  profile = buildProfile();
   snapshot = { ...state };
   listeners.forEach((listener) => listener());
+};
+
+/**
+ * Crash guard. A mobile browser that runs out of memory or GPU time kills the
+ * page without any event, so "the page was alive and visible, and never said
+ * goodbye" is the signature of a crash. We mark the page as running while it is
+ * visible and clear the mark when it is hidden or unloaded; finding the mark
+ * still set on the next load means the last visit died. Surviving 90 seconds
+ * clears the record, so one bad moment does not punish the device forever.
+ */
+const armCrashGuard = (): boolean => {
+  const now = Date.now();
+  const marked = Number(readStorage(window.localStorage, BOOT_KEY) ?? 0);
+  const crashes = Number(readStorage(window.localStorage, CRASH_KEY) ?? 0);
+  const crashed = marked > 0 && now - marked < 30 * 60 * 1000;
+  const total = crashed ? crashes + 1 : crashes;
+  if (crashed) writeStorage(window.localStorage, CRASH_KEY, String(total));
+
+  const mark = () => writeStorage(window.localStorage, BOOT_KEY, String(Date.now()));
+  const clear = () => removeStorage(window.localStorage, BOOT_KEY);
+  mark();
+  window.addEventListener('pagehide', clear);
+  document.addEventListener('visibilitychange', () => (document.hidden ? clear() : mark()));
+  window.setTimeout(() => removeStorage(window.localStorage, CRASH_KEY), 90_000);
+
+  return total > 0;
 };
 
 export const initEffects = () => {
@@ -184,6 +322,10 @@ export const initEffects = () => {
   const params = new URLSearchParams(window.location.search);
   const forced = params.get('quality');
   const stored = readStorage(window.localStorage, CHOICE_KEY);
+
+  state.phone = params.get('phone') === '1' || detectPhone();
+  if (params.get('safe') === '1') state.safe = true;
+  else if (state.phone && params.get('safe') !== '0') state.safe = armCrashGuard();
 
   const detected = detectTier();
   const remembered = readStorage(window.sessionStorage, AUTO_KEY);
@@ -196,13 +338,17 @@ export const initEffects = () => {
     state.choice = stored;
   }
   state.tier = state.choice === 'auto' ? state.autoTier : state.choice;
+  // After a crash, never trust a pinned high tier.
+  if (state.safe) state.tier = 'low';
   // Shader compile and first paint make the opening frames slow: don't judge them.
   resetMonitor(4500);
   apply();
 };
 
 export const getFx = (): FxState => snapshot;
-export const getProfile = (): FxProfile => PROFILES[snapshot.tier];
+export const getProfile = (): FxProfile => profile;
+export const isPhone = () => snapshot.phone;
+export const isSafeMode = () => snapshot.safe;
 
 export const subscribeFx = (listener: () => void) => {
   listeners.add(listener);
@@ -214,12 +360,25 @@ export const subscribeFx = (listener: () => void) => {
 export const setFxChoice = (choice: FxChoice) => {
   state.choice = choice;
   state.tier = choice === 'auto' ? state.autoTier : choice;
+  // Picking a tier by hand is an explicit "I know my device": lift a crash-induced safe mode.
+  if (state.safe && !(state.phone && state.tier === 'low')) {
+    state.safe = false;
+    removeStorage(window.localStorage, CRASH_KEY);
+  }
   writeStorage(window.localStorage, CHOICE_KEY, choice);
   resetMonitor();
   apply();
 };
 
-/* ---- Frame-time monitor (Auto only) -------------------------------------- */
+/** The page cannot hold the frame rate even at the bottom: turn the heavy effects off for good (this visit). */
+export const enterSafeMode = () => {
+  if (state.safe) return;
+  state.safe = true;
+  state.tier = 'low';
+  apply();
+};
+
+/* ---- Frame-time monitor ---------------------------------------------------- */
 
 const WINDOW = 72;
 const frames: number[] = [];
@@ -237,9 +396,15 @@ const resetMonitor = (cooldownMs = 3500) => {
  * takes longer than 38ms (under ~26fps) the page is struggling on this device,
  * so Auto drops one tier. A steady 33ms is only a 30Hz display / low-power cap,
  * which is no reason to degrade. It never climbs back on its own, so it can't flap.
+ *
+ * Phones are watched on every tier, pinned or not, and when even Low crawls
+ * (median over 50ms) the heavy effects go off entirely rather than risk a reload.
  */
 export const fxFrame = (delta: number, now: number) => {
-  if (state.choice !== 'auto' || state.tier === 'low') return;
+  if (state.safe) return;
+  const watching = state.choice === 'auto' || state.phone;
+  if (!watching) return;
+  if (state.tier === 'low' && !state.phone) return;
   if (now < quietUntil) return;
   // A frame this long is a tab switch or a debugger pause, not slowness.
   if (delta > 400) return;
@@ -252,6 +417,11 @@ export const fxFrame = (delta: number, now: number) => {
 
   const sorted = [...frames].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
+
+  if (state.tier === 'low') {
+    if (state.phone && median > 50) enterSafeMode();
+    return;
+  }
   if (median <= 38) return;
 
   const next = FX_TIERS[Math.max(0, FX_TIERS.indexOf(state.tier) - 1)];
@@ -263,4 +433,5 @@ export const fxFrame = (delta: number, now: number) => {
 };
 
 /** Components that only need a yes/no at render time. */
-export const isPerformanceLite = () => snapshot.tier === 'low' || snapshot.tier === 'medium';
+export const isPerformanceLite = () =>
+  snapshot.tier === 'low' || snapshot.tier === 'medium' || snapshot.phone;

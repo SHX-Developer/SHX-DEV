@@ -1,11 +1,14 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { useFx } from '../../hooks/useFx';
-import { getProfile } from '../../utils/effects';
+import { getProfile, isPhone } from '../../utils/effects';
 import { BlackHole } from './BlackHole';
+import { createHeroTear } from './heroTear';
+import { createWarp, ease, warpAt } from './holeWarp';
+import type { WarpOut } from './holeWarp';
 import { Starfield } from './Starfield';
 import { PLANETS, placeBody } from './cosmosLayout';
 import type { Placement, PlanetKind } from './cosmosLayout';
-import { clamp, cosmos, lerp, remeasureCosmos, smoothstep, subscribeCosmos } from './cosmosState';
+import { clamp, cosmos, lerp, remeasureCosmos, subscribeCosmos } from './cosmosState';
 
 /** Nebula hue at the centre of each page section, in order. */
 const SECTION_HUES = [268, 250, 284, 204, 262, 314, 272];
@@ -123,53 +126,36 @@ export const CosmosBackground = () => {
     const root = rootRef.current;
     if (!root) return;
 
+    const phone = isPhone();
     const planetEls = Array.from(root.querySelectorAll<HTMLElement>('[data-planet]'));
     const nebulaEls = Array.from(root.querySelectorAll<HTMLElement>('[data-nebula]'));
     const placement: Placement = { x: 0, y: 0, size: 0, visible: false };
 
-    // Hero blocks the hole drinks as the page scrolls (High / Ultra). Each remembers where it
-    // rests, in document space, so the pull is a pure function of scroll: scroll back and
-    // everything is returned.
-    type Victim = { el: HTMLElement; x: number; y: number; applied: boolean };
-    let victims: Victim[] = [];
-    const releaseVictims = () => {
-      victims.forEach((victim) => {
-        if (!victim.applied) return;
-        victim.el.style.translate = '';
-        victim.el.style.scale = '';
-        victim.el.style.rotate = '';
-        victim.el.style.opacity = '';
-        victim.applied = false;
-      });
-    };
-    const readVictims = () => {
-      const found = Array.from(
-        document.querySelectorAll<HTMLElement>('.hero-copy > *, .hero-stats'),
-      );
-      victims = found.map((el) => {
-        const known = victims.find((victim) => victim.el === el);
-        const wasApplied = known?.applied ?? false;
-        // Measure the resting position, free of the pull.
-        const { translate, scale, rotate } = el.style;
-        el.style.translate = '';
-        el.style.scale = '';
-        el.style.rotate = '';
-        const rect = el.getBoundingClientRect();
-        el.style.translate = translate;
-        el.style.scale = scale;
-        el.style.rotate = rotate;
-        return {
-          el,
-          x: rect.left + rect.width / 2,
-          y: rect.top + window.scrollY + rect.height / 2,
-          applied: wasApplied,
-        };
-      });
-    };
+    // Phones draw two small clouds instead of three big ones: a composited layer is a full
+    // texture of the element at device resolution, and at 3x DPR three screen-sized layers
+    // are the kind of allocation that gets a tab killed.
+    const nebulaCount = phone ? 2 : NEBULAE.length;
+    nebulaEls.forEach((el, index) => {
+      if (index >= nebulaCount) el.style.display = 'none';
+    });
+
+    // The hero blocks the hole tears apart as the page scrolls.
+    const tear = createHeroTear();
+    // Gas clouds: same infall field, applied to whole elements.
+    const gas = createWarp();
+    const wa: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const wb: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const wc: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const wp: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const wq: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+
     let sectionCenters: number[] = [];
     let lastRead = -1000;
     let lastSector = -1;
     let lastHud = 0;
+    let lastHue = -1;
+    let lastPlanetKey = Number.NaN;
+    let nebulaTorn = false;
 
     const readSections = () => {
       const sections = Array.from(document.querySelectorAll<HTMLElement>('main > section'));
@@ -178,13 +164,14 @@ export const CosmosBackground = () => {
         return rect.top + window.scrollY + rect.height / 2;
       });
       remeasureCosmos();
-      readVictims();
     };
 
     const unsubscribe = subscribeCosmos((time) => {
-      if (time * 1000 - lastRead > 700) {
+      let remeasure = false;
+      if (time * 1000 - lastRead > 1000) {
         lastRead = time * 1000;
         readSections();
+        remeasure = true;
       }
 
       const { scrollY, vw, vh, maxScroll } = cosmos;
@@ -203,94 +190,109 @@ export const CosmosBackground = () => {
         hue = lerp(SECTION_HUES[i] ?? 268, SECTION_HUES[next] ?? 268, t);
         sector = t > 0.5 ? next : i;
       }
-      root.style.setProperty('--cosmos-hue', hue.toFixed(1));
+      // The nebulae are repainted whenever this changes: whole degrees only (phones: every 3).
+      const hueStep = phone ? 3 : 1;
+      const quantized = Math.round(hue / hueStep) * hueStep;
+      if (quantized !== lastHue) {
+        lastHue = quantized;
+        root.style.setProperty('--cosmos-hue', String(quantized));
+      }
 
       const profile = getProfile();
       const hole = cosmos.hole;
-      const feeding =
-        profile.swallow === 'all' && cosmos.mode !== 'lite' && !cosmos.reducedMotion && hole.shadow > 0;
+      const calm = cosmos.mode === 'lite' || cosmos.reducedMotion;
 
-      // --- nebulae --------------------------------------------------------
-      nebulaEls.forEach((el, index) => {
-        const n = NEBULAE[index];
-        const size = n.size * Math.max(vw, vh) * (narrow ? 1.1 : 1);
-        let x = n.x * vw - size / 2 + (cosmos.px - 0.5) * n.shift;
-        const y0 = n.y * vh - size / 2 - scrollY * n.parallax;
-        let y = ((y0 % (vh * 2.4)) + vh * 2.4) % (vh * 2.4) - vh * 0.7;
-        let scale = 1;
-        let opacity = 1;
-        if (feeding && hole.swallow > 0.002) {
-          // The gas cloud is stretched towards the hole and drained into it.
-          const cx = x + size / 2;
-          const cy = y + size / 2;
-          const reach = Math.max(vw, vh) * 0.9;
-          const near = Math.exp(-Math.pow(Math.hypot(cx - hole.x, cy - hole.y) / reach, 2));
-          const pull = hole.swallow * near;
-          const k = 1 - pull * 0.85;
-          x = hole.x + (cx - hole.x) * k - size / 2;
-          y = hole.y + (cy - hole.y) * k - size / 2;
-          scale = 1 - pull * 0.55;
-          opacity = 1 - pull * 0.85;
-        }
-        el.style.width = `${size}px`;
-        el.style.height = `${size}px`;
-        el.style.opacity = opacity < 1 ? opacity.toFixed(3) : '';
-        el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+      // --- hero: stretched into noodles and swallowed ----------------------
+      tear.update({
+        t: calm || profile.heroBands < 1 ? 0 : hole.fall,
+        hx: hole.x,
+        hy: hole.y,
+        rh: Math.max(6, hole.shadow * 0.92),
+        scrollY,
+        bands: profile.heroBands,
+        swirl: narrow ? 0.55 : 1.1,
+        restX: hole.restX,
+        restY: hole.restY,
+        vw,
+        vh,
+        remeasure: remeasure && scrollY < vh * 1.5,
       });
 
-      // --- hero: pulled in, spiralled and swallowed -----------------------
-      if (feeding) {
-        victims.forEach((victim) => {
-          const baseX = victim.x;
-          const baseY = victim.y - scrollY;
-          const ox = baseX - hole.x;
-          const oy = baseY - hole.y;
-          // Whatever sits nearest the hole goes first.
-          const delay = clamp(Math.hypot(ox, oy) / (vh * 1.6), 0, 1) * 0.24;
-          const a = smoothstep(0.1 + delay, 0.88 + delay, hole.progress);
-          if (a <= 0.001) {
-            if (victim.applied) {
-              victim.el.style.translate = '';
-              victim.el.style.scale = '';
-              victim.el.style.rotate = '';
-              victim.el.style.opacity = '';
-              victim.applied = false;
-            }
-            return;
-          }
-          const pull = Math.pow(a, 1.5);
-          // Phones are narrow: a smaller spiral keeps the copy on screen while it falls in.
-          const swirl = a * (narrow ? 0.5 : 1.25);
-          const cs = Math.cos(swirl);
-          const sn = Math.sin(swirl);
-          const nx = hole.x + (ox * cs - oy * sn) * (1 - pull);
-          const ny = hole.y + (ox * sn + oy * cs) * (1 - pull);
-          victim.el.style.translate = `${(nx - baseX).toFixed(1)}px ${(ny - baseY).toFixed(1)}px`;
-          victim.el.style.scale = Math.max(0.03, 1 - pull * 0.96).toFixed(3);
-          victim.el.style.rotate = `${(swirl * 0.6).toFixed(3)}rad`;
-          victim.el.style.opacity = (1 - smoothstep(0.42, 0.96, a)).toFixed(3);
-          victim.applied = true;
-        });
-      } else {
-        releaseVictims();
+      // --- nebulae --------------------------------------------------------
+      const feedingGas = profile.swallowNebula && !calm && hole.fall > 0.002 && hole.shadow > 0;
+      if (feedingGas || nebulaTorn) {
+        gas.hx = hole.x;
+        gas.hy = hole.y;
+        gas.ur = Math.max(vw, vh) * 1.1;
+        gas.t = feedingGas ? hole.fall * 0.85 : 0;
+        gas.swirl = 0.6;
       }
+      nebulaEls.forEach((el, index) => {
+        if (index >= nebulaCount) return;
+        const n = NEBULAE[index];
+        const size = n.size * (phone ? Math.max(vw, vh * 0.62) * 0.95 : Math.max(vw, vh) * (narrow ? 1.1 : 1));
+        const x = n.x * vw - size / 2 + (cosmos.px - 0.5) * n.shift;
+        const y0 = n.y * vh - size / 2 - scrollY * n.parallax;
+        const y = ((y0 % (vh * 2.4)) + vh * 2.4) % (vh * 2.4) - vh * 0.7;
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+
+        if (!feedingGas) {
+          el.style.opacity = '';
+          el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          return;
+        }
+
+        // The cloud is a patch of gas: its centre falls in, it is stretched along the pull and
+        // squeezed across it, and what reaches the horizon is drained.
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const dx = cx - hole.x;
+        const dy = cy - hole.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const nx = dx / d;
+        const ny = dy / d;
+        const e = size * 0.22;
+        warpAt(gas, cx, cy, wc);
+        warpAt(gas, cx - nx * e, cy - ny * e, wa);
+        warpAt(gas, cx + nx * e, cy + ny * e, wb);
+        warpAt(gas, cx - ny * e, cy + nx * e, wp);
+        warpAt(gas, cx + ny * e, cy - nx * e, wq);
+        const along = Math.hypot(wb.x - wa.x, wb.y - wa.y) / (2 * e);
+        const across = Math.hypot(wq.x - wp.x, wq.y - wp.y) / (2 * e);
+        const angle = Math.atan2(wb.y - wa.y, wb.x - wa.x);
+        const rh = Math.max(6, hole.shadow);
+        const drained = ease(rh * 0.4, rh * 4.5, wc.r) * (1 - 0.55 * gas.t);
+        el.style.opacity = drained.toFixed(3);
+        el.style.transform = `translate3d(${(wc.x - size / 2).toFixed(1)}px, ${(wc.y - size / 2).toFixed(1)}px, 0) rotate(${angle.toFixed(
+          3,
+        )}rad) scale(${clamp(along, 0.3, 3.2).toFixed(3)}, ${clamp(across, 0.22, 1.15).toFixed(3)})`;
+      });
+      nebulaTorn = feedingGas;
 
       // --- planets (flat CSS sprites; High / Ultra draw them in WebGL instead) ----
       const glBodies = profile.bodies === 'gl' && !cosmos.bodiesFailed;
       const want = glBodies ? 'gl' : 'css';
       if (root.dataset.bodies !== want) root.dataset.bodies = want;
       if (!glBodies) {
-        planetEls.forEach((el, index) => {
-          const p = PLANETS[index];
-          placeBody(p, placement);
-          el.style.visibility = placement.visible ? 'visible' : 'hidden';
-          if (placement.visible) {
-            el.style.width = `${placement.size}px`;
-            el.style.height = `${placement.size}px`;
-            el.style.setProperty('--u', `${placement.size / 100}px`);
-            el.style.transform = `translate3d(${placement.x}px, ${placement.y}px, 0)`;
-          }
-        });
+        // Phones: the planets only move with the page, so skip frames where nothing changed.
+        const key = scrollY * 7 + cosmos.px * 3 + vw + vh;
+        if (key !== lastPlanetKey) {
+          lastPlanetKey = key;
+          planetEls.forEach((el, index) => {
+            const p = PLANETS[index];
+            placeBody(p, placement);
+            el.style.visibility = placement.visible ? 'visible' : 'hidden';
+            if (placement.visible) {
+              el.style.width = `${placement.size}px`;
+              el.style.height = `${placement.size}px`;
+              el.style.setProperty('--u', `${placement.size / 100}px`);
+              el.style.transform = `translate3d(${placement.x}px, ${placement.y}px, 0)`;
+            }
+          });
+        }
+      } else {
+        lastPlanetKey = Number.NaN;
       }
 
       // --- HUD ------------------------------------------------------------
@@ -312,7 +314,7 @@ export const CosmosBackground = () => {
 
     return () => {
       unsubscribe();
-      releaseVictims();
+      tear.release();
     };
   }, []);
 

@@ -25,6 +25,16 @@ uniform float u_steps;
 uniform float u_fade;
 uniform float u_roll;
 uniform float u_detail;
+// Render pixels that span one viewport height (the canvas may be a crop of the viewport).
+uniform float u_ref;
+// 0..1: how much of the hole exists. The whole picture is scaled about the hole's centre.
+uniform float u_zoom;
+// 0..1 birth ripple phase (1 = finished): a pinch of spacetime that runs out from the centre.
+uniform float u_ripple;
+// Ray-march step multiplier (phones take fewer, longer steps).
+uniform float u_stepScale;
+// 1 when the canvas is a crop that ends above the viewport bottom: fade the cut edge.
+uniform float u_crop;
 
 float hash(vec3 p){
   p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -128,13 +138,13 @@ vec3 diskColor(vec3 pos, vec3 vel){
   vec3 cool = vec3(0.26, 0.05, 0.62);
   vec3 col = mix(hot, mid, smoothstep(0.0, 0.42, t));
   col = mix(col, cool, smoothstep(0.38, 1.0, t));
-  col = mix(col, vec3(1.0, 0.96, 1.0), lip * 0.55);
+  col = mix(col, vec3(0.92, 0.74, 1.0), lip * 0.42);
 
   float bright = (1.0 - smoothstep(0.0, 1.0, t));
   bright *= 0.55 + 0.95 * tex;
   bright *= bands;
   bright *= structure;
-  bright += lip * 0.7;
+  bright += lip * 0.5;
 
   // Hot spots: dense clumps orbiting at their own Keplerian speed, smeared into
   // comet-like arcs trailing behind the motion.
@@ -163,10 +173,19 @@ vec3 diskColor(vec3 pos, vec3 vel){
 }
 
 void main(){
-  vec2 uv = (gl_FragCoord.xy - u_center * u_res) / u_res.y;
+  vec2 uv = (gl_FragCoord.xy - u_center * u_res) / u_ref;
   float cr = cos(u_roll);
   float sr = sin(u_roll);
   uv = mat2(cr, -sr, sr, cr) * uv;
+
+  // Birth ripple: a ring of pinched space runs out from the centre while the hole opens.
+  if (u_ripple < 0.999){
+    float front = u_ripple * 1.7;
+    float bump = exp(-pow((length(uv) / max(u_zoom, 0.05) - front) / 0.17, 2.0));
+    uv *= 1.0 - 0.075 * (1.0 - u_ripple) * bump;
+  }
+  // Appear / vanish by scaling the whole picture about the hole.
+  uv /= max(u_zoom, 0.015);
 
   vec3 ro = u_cam;
   vec3 fwd = normalize(-ro);
@@ -179,20 +198,26 @@ void main(){
   vec3 h = cross(pos, vel);
   float h2 = dot(h, h);
 
+  // Impact parameter of this ray: the shadow is exactly the set of rays with b below the
+  // critical value 3*sqrt(3)/2 (in units of the horizon radius). Using it directly gives the
+  // shadow a perfectly round, anti-aliased edge however coarse the render resolution is.
+  float b = sqrt(h2);
+  const float B_CRIT = 2.598;
+  float aa = 1.15 * length(u_cam) * u_fov / (u_ref / max(u_zoom, 0.015));
+
   vec3 color = vec3(0.0);
+  vec3 haze = vec3(0.0);
   float transmit = 1.0;
-  float minR = 100.0;
   bool captured = false;
 
   for (int i = 0; i < 220; i++){
     if (float(i) >= u_steps) break;
     float r = length(pos);
-    minR = min(minR, r);
 
     if (r < 1.0){ captured = true; break; }
     if (r > 26.0 && dot(pos, vel) > 0.0) break;
 
-    float stepLen = 0.17 * clamp(r * 0.24, 0.32, 3.2);
+    float stepLen = 0.17 * clamp(r * 0.24, 0.32, 3.2) * u_stepScale;
     vec3 prev = pos;
 
     vec3 acc = -1.5 * h2 * pos / pow(dot(pos, pos), 2.5);
@@ -203,8 +228,8 @@ void main(){
     if (u_detail > 0.5 && rr > 2.0 && rr < 10.5){
       float k = (rr - 2.0) / 8.5;
       float slab = exp(-pow(pos.y / (0.14 + 0.07 * rr), 2.0));
-      vec3 haze = mix(vec3(0.62, 0.34, 1.0), vec3(0.3, 0.08, 0.74), k);
-      color += haze * slab * pow(1.0 - k, 1.6) * stepLen * 0.11 * transmit;
+      vec3 hz = mix(vec3(0.62, 0.34, 1.0), vec3(0.3, 0.08, 0.74), k);
+      haze += hz * slab * pow(1.0 - k, 1.6) * stepLen * 0.11 * transmit;
     }
 
     if (prev.y * pos.y < 0.0){
@@ -217,27 +242,50 @@ void main(){
     }
   }
 
+  // A ray that ran out of steps while still circling close to the hole is one of the rays that
+  // hug the critical orbit: it has no meaningful exit direction. Inside the critical impact
+  // parameter it is part of the shadow; outside it only contributes the photon ring below.
+  // The shadow itself is decided by the impact parameter alone (the march only supplies what the
+  // ray passed on the way), so its edge is a perfect circle at any resolution or step count.
+  bool inShadow = b < B_CRIT;
+  bool exhausted = !captured && length(pos) < 25.0;
+  if (captured && !inShadow) { captured = false; exhausted = true; }
+  if (!captured && inShadow) captured = true;
+
+  // Fog in front of the horizon must not lift the shadow: a ray that fell in carries almost none.
+  color += haze * (captured ? 0.12 : 1.0);
+
   if (!captured){
     // Fade the warped sky in only around the hole so it melts into the page.
     float rs = 2.8 / (length(u_cam) * u_fov);
     float sky = smoothstep(7.5, 2.0, length(uv) / rs);
-    color += lensedSky(normalize(vel)) * transmit * sky;
+    if (!exhausted) color += lensedSky(normalize(vel)) * transmit * sky;
+
+    // Photon ring: the stack of higher-order images piling up on the critical orbit. It is a
+    // hair-thin line that hugs the shadow, brighter on the side the gas is rushing towards
+    // us, and it carries no halo: the glow belongs to the disk, not to the shadow.
+    float side = 0.5 + 0.5 * clamp(uv.x / max(length(uv), 0.0001), -1.0, 1.0);
+    float ring = exp(-pow((b - B_CRIT - 0.015) / max(0.055, aa * 1.8), 2.0));
+    ring += 0.04 * exp(-pow((b - B_CRIT) / 0.35, 2.0));
+    color += vec3(0.84, 0.7, 1.0) * ring * (0.1 + 0.3 * side) * transmit;
   }
 
-  // Photon ring: a razor-thin hot line with a soft halo hugging the shadow.
-  float d = minR - 1.5;
-  float ring = exp(-pow(d * 11.0, 2.0)) + 0.22 * exp(-pow(d * 3.0, 2.0));
-  color += vec3(0.86, 0.72, 1.0) * ring * 0.95 * transmit;
-
   color = color / (color + vec3(1.0));
-  color = pow(color, vec3(0.66));
+  color = pow(color, vec3(0.72));
 
   float alpha = max(max(color.r, color.g), color.b);
   alpha = max(alpha, 1.0 - transmit);
-  if (captured) alpha = 1.0;
+
+  // The shadow is opaque and black (only the disk passing in front of it is drawn over it).
+  // Its rim is anti-aliased analytically: pixels straddling the critical radius get partial
+  // coverage, so the disc is crisp but never stair-stepped.
+  float cover = 1.0 - smoothstep(B_CRIT - aa * 1.4, B_CRIT + aa * 1.4, b);
+  alpha = max(alpha, cover);
 
   // Soft fall-off towards the viewport edges so the lensing never crops hard.
   float edge = smoothstep(1.35, 0.55, length(uv));
+  float cut = mix(1.0, smoothstep(0.0, 0.12, gl_FragCoord.y / u_res.y), u_crop);
+  edge *= cut;
   color *= edge;
   alpha *= edge;
 

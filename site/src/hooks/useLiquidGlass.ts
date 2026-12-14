@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { cosmos } from '../components/cosmos/cosmosState';
+import { isPhone } from '../utils/effects';
 
 export type LiquidGlassOptions = {
   /** Corner radius in px, or 'full' for a pill / circle. */
@@ -21,6 +22,9 @@ let defs: SVGDefsElement | null = null;
  */
 export const supportsRefraction = () => {
   if (typeof navigator === 'undefined') return false;
+  // Phones never run it: an SVG displacement filter over a moving backdrop is a per-frame GPU pass
+  // for every glass surface, and the page is already doing the black hole.
+  if (isPhone()) return false;
   const ua = navigator.userAgent;
   return /Chrome\//.test(ua) && !/CriOS|EdgiOS|FxiOS/.test(ua);
 };

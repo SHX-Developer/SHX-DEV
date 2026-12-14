@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { getProfile, subscribeFx } from '../../utils/effects';
+import { getProfile, isPhone, subscribeFx } from '../../utils/effects';
 import { clamp, cosmos, smoothstep, subscribeCosmos } from './cosmosState';
+import { createWarp, ease, warpAt } from './holeWarp';
+import type { WarpOut } from './holeWarp';
 
 type Star = {
   x: number;
@@ -29,6 +31,9 @@ const LAYERS = [
 ];
 
 const TINTS = ['255,255,255', '198,184,255', '160,200,255', '255,196,236'];
+const TINT_RGB = TINTS.map((tint) => tint.split(',').map(Number));
+/** What a star turns into as it is stretched into the horizon: redshifted, then gone. */
+const EMBER = [255, 112, 70];
 
 const makeSprite = (rgb: string) => {
   const size = 64;
@@ -61,6 +66,11 @@ export const Starfield = () => {
 
     const sprites = TINTS.map(makeSprite);
     const lite = cosmos.mode === 'lite';
+    const phone = isPhone();
+    const field = createWarp();
+    const w0: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const w1: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
+    const w2: WarpOut = { x: 0, y: 0, r: 0, u: 0 };
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -76,7 +86,7 @@ export const Starfield = () => {
       canvas.height = Math.floor(height * dpr);
 
       const density = (lite ? 0.00026 : 0.00058) * getProfile().starDensity;
-      const count = Math.round(clamp(width * height * density, 60, 760));
+      const count = Math.round(clamp(width * height * density, 60, phone ? 300 : 760));
       stars = Array.from({ length: count }, () => {
         const layer = Math.random() < 0.58 ? 0 : Math.random() < 0.72 ? 1 : 2;
         return {
@@ -117,10 +127,16 @@ export const Starfield = () => {
       // the page scrolls it drags nearby stars into a spiral and swallows them.
       const hole = cosmos.hole;
       const lens = profile.lensStars && !lite && hole.strength > 0.02 && hole.shadow > 4;
-      const eat = profile.swallow === 'none' || lite || cosmos.reducedMotion ? 0 : hole.swallow;
+      // The infall clock: the same free-fall field that tears the hero apart (holeWarp.ts).
+      const eat = profile.swallowStars && !lite && !cosmos.reducedMotion ? hole.fall : 0;
       const presence = smoothstep(0, 0.35, hole.strength);
       const einstein = hole.shadow * hole.kappa * presence;
-      const reach = Math.max(width, height) * 0.62;
+      const horizon = Math.max(4, hole.shadow * 0.95);
+      field.hx = hole.x;
+      field.hy = hole.y;
+      field.ur = Math.max(width, height) * 0.95;
+      field.t = eat * 0.96;
+      field.swirl = width < 760 ? 0.7 : 1.35;
 
       for (const star of stars) {
         const layer = LAYERS[star.layer];
@@ -134,31 +150,38 @@ export const Starfield = () => {
         let trail = 0;
         let tx = 0;
         let ty = 0;
+        let heat = 0;
 
         if (lens && einstein > 1) {
           let dx = x - hole.x;
           let dy = y - hole.y;
           let b = Math.hypot(dx, dy) || 0.001;
 
-          if (eat > 0.002 && b < reach * 1.7) {
-            // Infall: stars drift inwards along a spiral that winds faster the closer they are
-            // (angular speed ~ r^-1.5) and redden into the horizon.
-            const g = Math.exp(-((b / reach) * (b / reach)) * 1.15);
-            const pull = eat * g;
-            const swirl = pull * 1.7 * Math.pow(clamp(reach / (b + 40), 0.3, 6), 0.7);
-            const cs = Math.cos(swirl);
-            const sn = Math.sin(swirl);
-            const k = 1 - pull * 0.97;
-            const nx = (dx * cs - dy * sn) * k;
-            const ny = (dx * sn + dy * cs) * k;
-            // Tidal stretching: the streak follows the spiral path.
-            trail = pull * (10 + 46 * clamp(reach / (b + 60), 0, 3) * 0.33);
-            tx = -(dy / b) * 0.8 - (dx / b) * 0.6;
-            ty = (dx / b) * 0.8 - (dy / b) * 0.6;
-            dx = nx;
-            dy = ny;
+          if (eat > 0.002 && b < field.ur * 1.05) {
+            // Free fall: the star drops along a spiral, and tidal forces draw it out along the
+            // pull (radially) while it is squeezed across it, a spaghetti strand of light.
+            const nx = dx / b;
+            const ny = dy / b;
+            const eps = 4 + star.size * 2;
+            warpAt(field, x, y, w0);
+            warpAt(field, x - nx * eps, y - ny * eps, w1);
+            warpAt(field, x + nx * eps, y + ny * eps, w2);
+            const sx = w2.x - w1.x;
+            const sy = w2.y - w1.y;
+            const sl = Math.hypot(sx, sy) || 1;
+            const stretch = sl / (2 * eps);
+            // Long strands are capped and get dimmer the longer they are: a stretched point of light spreads
+            // its energy over its length, it must never flare up into a bright line.
+            trail = Math.min(clamp(stretch - 1, 0, 60) * (3 + star.size * 1.6), 110);
+            tx = sx / sl;
+            ty = sy / sl;
+            // Redshift and dimming into the horizon; a last flare of tidal heating on the way.
+            heat = 1 - ease(horizon * 1.1, horizon * 7, w0.r);
+            alpha *= ease(horizon * 0.8, horizon * 3.2, w0.r) * (0.5 + 0.5 / Math.sqrt(Math.max(1, stretch)));
+            alpha = Math.min(0.9, alpha * (1 + heat * 0.25)) / (1 + trail * 0.012);
+            dx = w0.x - hole.x;
+            dy = w0.y - hole.y;
             b = Math.hypot(dx, dy) || 0.001;
-            alpha *= smoothstep(hole.shadow * 0.85, hole.shadow * 2.4, b);
           }
 
           // Lens equation for a point mass: the visible image is pushed out to
@@ -176,11 +199,18 @@ export const Starfield = () => {
         const streak = Math.abs(warp) * layer.parallax * 9;
 
         if (trail > 1.5) {
-          ctx.strokeStyle = `rgba(${TINTS[star.tint]},${alpha * 0.8})`;
-          ctx.lineWidth = Math.max(0.8, star.size * 0.8);
+          const base = TINT_RGB[star.tint];
+          const cr = Math.round(base[0] + (EMBER[0] - base[0]) * heat);
+          const cg = Math.round(base[1] + (EMBER[1] - base[1]) * heat);
+          const cb = Math.round(base[2] + (EMBER[2] - base[2]) * heat);
+          // Thinner as it is stretched: the strand narrows while it lengthens.
+          const thin = clamp(1.6 / (1 + trail * 0.05), 0.35, 1);
+          ctx.strokeStyle = `rgba(${cr},${cg},${cb},${alpha * 0.85})`;
+          ctx.lineWidth = Math.max(0.7, star.size * 0.85 * thin);
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x - tx * trail, y - ty * trail);
+          ctx.moveTo(x + tx * trail * 0.5, y + ty * trail * 0.5);
+          ctx.lineTo(x - tx * trail * 0.5, y - ty * trail * 0.5);
           ctx.stroke();
         } else if (streak > 1.2 && !lite) {
           ctx.strokeStyle = `rgba(${TINTS[star.tint]},${alpha * 0.85})`;
@@ -249,7 +279,7 @@ export const Starfield = () => {
       const profile = getProfile();
       const holeSig =
         profile.lensStars && cosmos.mode !== 'lite'
-          ? cosmos.hole.shadow + cosmos.hole.swallow * 300 + cosmos.hole.strength * 200 + cosmos.hole.y * 0.01
+          ? cosmos.hole.shadow + cosmos.hole.fall * 300 + cosmos.hole.strength * 200 + cosmos.hole.y * 0.01
           : 0;
       const moving =
         cosmos.scrollY !== lastScroll ||

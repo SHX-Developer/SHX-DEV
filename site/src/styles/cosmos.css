@@ -408,6 +408,8 @@ body {
   inset: 0 -56px;
   z-index: 0;
   pointer-events: none;
+  /* fades with the hero as the hole eats it (heroTear.ts) */
+  opacity: var(--hero-veil, 1);
   background: radial-gradient(ellipse 52% 62% at 24% 48%, rgba(5, 4, 10, 0.74), transparent 72%);
 }
 
@@ -683,4 +685,71 @@ html.is-dragging-hole * {
   .cosmos-hole-hint {
     animation: none;
   }
+}
+
+/* ---- The hole tearing the hero apart ------------------------------------- */
+
+/* Live copies of the hero, cut into strips and projected onto the tidal infall field
+   (heroTear.ts). They sit under box-less shells of the original ancestors so the page's
+   own selectors still style them. */
+.swallow-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  /* The strips are added together (plus-lighter) inside this group: two neighbours that each cover
+     part of a pixel then sum to exactly one whole pixel, so no hairline shows where they meet. */
+  isolation: isolate;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.swallow-layer .swallow-anc {
+  display: contents !important;
+}
+
+.swallow-layer .swallow-anc::before,
+.swallow-layer .swallow-anc::after {
+  display: none !important;
+}
+
+.swallow-layer .swallow-clone,
+.swallow-layer .swallow-clone * {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+/* Flat on purpose: a blurred copy would re-sample the sky for every strip, every frame. */
+.swallow-layer .swallow-clone,
+.swallow-layer .swallow-clone *,
+.swallow-layer .swallow-clone *::before,
+.swallow-layer .swallow-clone *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.swallow-layer .swallow-clone::before,
+.swallow-layer .swallow-clone::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ---- Phones --------------------------------------------------------------- */
+
+/* The viewport on a phone changes height whenever the address bar slides in or out. The sky is
+   sized to the largest viewport instead, so scrolling never resizes (and re-allocates) it. */
+@media (pointer: coarse) {
+  .cosmos {
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+}
+
+/* The flat hole is only seen when the shader is off: let it scale and fade with the page. */
+.cosmos-hole-fallback {
+  will-change: transform, opacity;
 }

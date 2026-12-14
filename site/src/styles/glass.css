@@ -1273,3 +1273,57 @@ html[data-fx='low'] .cosmos *::before,
 html[data-fx='low'] .cosmos *::after {
   animation: none !important;
 }
+
+/* ==========================================================================
+   Phones  (html[data-phone], set by utils/effects.ts)
+
+   A phone that runs out of GPU or memory does not stutter, it reloads the page. Backdrop
+   blur is the costliest CSS thing on the page (every blurred layer re-samples the sky
+   behind it whenever that moves, and the sky moves on every scroll frame), so on a phone
+   only the open menu / modal sheets keep it. Everything else is flat translucent glass.
+   ========================================================================== */
+
+html[data-phone] {
+  --glass-clear-filter: none;
+  --glass-chip-filter: none;
+  --glass-refract-filter: none;
+  --glass-panel-blur: none;
+  --glass-panel-refract: none;
+  --glass-filter: none;
+}
+
+html[data-phone]
+  *:not(.mobile-menu, .mobile-scrim, .project-modal, .project-modal-backdrop, .language-menu),
+html[data-phone]
+  *:not(.mobile-menu, .mobile-scrim, .project-modal, .project-modal-backdrop, .language-menu)::before,
+html[data-phone]
+  *:not(.mobile-menu, .mobile-scrim, .project-modal, .project-modal-backdrop, .language-menu)::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* No blur to soften what is behind: let the fills carry the colour (same as Low). */
+html[data-phone] {
+  --glass-body-panel:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    linear-gradient(rgba(112, 72, 214, 0.12), rgba(112, 72, 214, 0.12)),
+    linear-gradient(rgba(12, 8, 28, 0.58), rgba(12, 8, 28, 0.58));
+  --glass-body-chip:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    linear-gradient(rgba(112, 72, 214, 0.16), rgba(112, 72, 214, 0.16)),
+    linear-gradient(rgba(12, 8, 28, 0.4), rgba(12, 8, 28, 0.4));
+}
+
+/* Ambient loops stay off on phones on every tier. */
+html[data-phone] .cosmos *,
+html[data-phone] .cosmos *::before,
+html[data-phone] .cosmos *::after {
+  animation: none !important;
+}
+
+/* The grab hint is a blurred pill floating over the hole: flat on phones. */
+html[data-phone] .cosmos-hole-hint {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(30, 22, 56, 0.72);
+}

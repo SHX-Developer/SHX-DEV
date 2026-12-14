@@ -341,7 +341,13 @@ const PreviewThumbnail = ({
 };
 
 export const ProjectModal = ({ project, labels, onClose }: ProjectModalProps) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  // The sheet header names the group the project sits in, in the same words as the tabs.
+  const categoryLabels: Record<string, string> = {
+    'Main Projects': t.projects.main,
+    'SHX Ecosystem': t.projects.ecosystem,
+    'Experimental & Entertainment': t.projects.experiments,
+  };
   const [activePreview, setActivePreview] = useState(0);
   const reducedMotion = useReducedMotion();
   const titleId = useId();
@@ -551,7 +557,7 @@ export const ProjectModal = ({ project, labels, onClose }: ProjectModalProps) =>
           >
             <div className="project-modal-header">
               <div>
-                <span className="project-modal-kicker">{project.category}</span>
+                <span className="project-modal-kicker">{categoryLabels[project.category] ?? project.category}</span>
                 <h2 id={titleId}>{project.title}</h2>
               </div>
               <button

@@ -10,6 +10,6 @@ add_header Cross-Origin-Opener-Policy "same-origin" always;
 # TLS terminates in front of this container; browsers only honour HSTS over HTTPS.
 add_header Strict-Transport-Security "max-age=31536000" always;
 
-# Scripts only from this origin. Styles allow inline because React and Framer Motion write
-# style attributes; fonts come from Google until they are self-hosted. Images may be data:/blob:.
-add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+# Everything only from this origin. Styles allow inline because React and Framer Motion write
+# style attributes. Images may be data:/blob: (the sky textures are drawn into canvases).
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;

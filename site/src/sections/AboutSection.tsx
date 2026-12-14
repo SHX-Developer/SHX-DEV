@@ -35,7 +35,7 @@ export const AboutSection = () => {
           </h2>
           <p className="about-v2-lead">{t.about.lead}</p>
           <blockquote>
-            <span>“</span>
+            <span aria-hidden="true">“</span>
             {t.about.p1}
           </blockquote>
         </div>

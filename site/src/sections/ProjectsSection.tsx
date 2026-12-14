@@ -1,11 +1,17 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ProjectCard } from '../components/ProjectCard';
-import { ProjectModal } from '../components/ProjectModal';
 import { AnimatedSection } from '../components/ui/AnimatedSection';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { useLanguage } from '../i18n';
+
+// The project sheet is ~16 KB of code that nobody needs before the first click. It is fetched
+// when the browser is idle (so the first click is instant) and kept out of the entry bundle.
+const loadProjectModal = () => import('../components/ProjectModal');
+const ProjectModal = lazy(() =>
+  loadProjectModal().then((module) => ({ default: module.ProjectModal })),
+);
 
 type ProjectGroup = 'main' | 'ecosystem' | 'experiments';
 
@@ -37,6 +43,8 @@ export const ProjectsSection = () => {
   const [activeGroup, setActiveGroup] = useState<ProjectGroup>('main');
   const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  // Mounted on the first open and then kept, so the closing animation can still play.
+  const [modalMounted, setModalMounted] = useState(false);
 
   const visibleProjects = useMemo(() => {
     if (activeGroup === 'main') {
@@ -61,6 +69,23 @@ export const ProjectsSection = () => {
   const selectedProject = selectedTitle
     ? (projects.find((project) => project.title === selectedTitle) ?? null)
     : null;
+
+  if (selectedProject && !modalMounted) setModalMounted(true);
+
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection;
+    if (connection?.saveData) return;
+
+    const warm = () => void loadProjectModal();
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const restoreProjectFocus = useCallback(() => {
     window.requestAnimationFrame(() => returnFocusRef.current?.focus());
@@ -203,26 +228,30 @@ export const ProjectsSection = () => {
 
       <p className="project-browser-note">{t.projects.note}</p>
 
-      <ProjectModal
-        project={selectedProject}
-        onClose={closeProject}
-        labels={{
-          close: t.projects.close,
-          overview: t.projects.overview,
-          gallery: t.projects.gallery,
-          result: t.projects.result,
-          stack: t.projects.stack,
-          surface: t.projects.surface,
-          business: t.projects.business,
-          role: t.projects.role,
-          delivered: t.projects.delivered,
-          openLive: t.projects.openLive,
-          inDevelopment: t.projects.inDevelopment,
-          timeline: t.projects.timeline,
-          challenges: t.projects.challenges,
-          outcomes: t.projects.outcomes,
-        }}
-      />
+      {modalMounted ? (
+        <Suspense fallback={null}>
+          <ProjectModal
+            project={selectedProject}
+            onClose={closeProject}
+            labels={{
+              close: t.projects.close,
+              overview: t.projects.overview,
+              gallery: t.projects.gallery,
+              result: t.projects.result,
+              stack: t.projects.stack,
+              surface: t.projects.surface,
+              business: t.projects.business,
+              role: t.projects.role,
+              delivered: t.projects.delivered,
+              openLive: t.projects.openLive,
+              inDevelopment: t.projects.inDevelopment,
+              timeline: t.projects.timeline,
+              challenges: t.projects.challenges,
+              outcomes: t.projects.outcomes,
+            }}
+          />
+        </Suspense>
+      ) : null}
     </AnimatedSection>
   );
 };

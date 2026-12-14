@@ -19,8 +19,15 @@ const rimFor = (element: HTMLElement) => (width: number, height: number) => {
   };
 };
 
+/**
+ * Past this area (CSS px squared) a surface counts as a big card or panel. Two or more of them
+ * refracting at once is where the SVG backdrop filter stops scaling on many GPUs (a measured
+ * 60 -> 12 fps cliff), so the 'small' step of the effects ladder leaves them out.
+ */
+const BIG_SURFACE = 150_000;
+
 /** Refracts every glass surface as it mounts / nears the viewport; returns the teardown. */
-const refractAllSurfaces = () => {
+const refractAllSurfaces = (onlySmall: boolean) => {
   const attached = new Map<HTMLElement, () => void>();
   const watched = new Set<HTMLElement>();
 
@@ -30,6 +37,7 @@ const refractAllSurfaces = () => {
         const element = entry.target as HTMLElement;
         if (!entry.isIntersecting || attached.has(element)) return;
         if (Math.min(element.offsetWidth, element.offsetHeight) < 34) return;
+        if (onlySmall && element.offsetWidth * element.offsetHeight > BIG_SURFACE) return;
         attached.set(element, attachLiquidGlass(element, rimFor(element)));
       });
     },
@@ -79,20 +87,22 @@ const refractAllSurfaces = () => {
 /**
  * Gives every glass surface on the page the same refracting edge as the header.
  * Only surfaces near the viewport pay for it. It is the most expensive glass
- * effect there is, so it runs on the Ultra effects tier only.
+ * effect there is, so it runs on the High and Ultra effects tiers only, and the frame
+ * monitor takes the big surfaces away first if the GPU cannot carry them (see fxFrame).
  */
 export const GlassField = () => {
   useEffect(() => {
     if (!supportsRefraction() || cosmos.mode === 'lite') return;
 
     let stop: (() => void) | null = null;
+    let running: 'small' | 'all' | null = null;
     const sync = () => {
-      const wanted = getProfile().refraction === 'all';
-      if (wanted && !stop) stop = refractAllSurfaces();
-      if (!wanted && stop) {
-        stop();
-        stop = null;
-      }
+      const level = getProfile().refraction;
+      const wanted = level === 'header' ? null : level;
+      if (wanted === running) return;
+      stop?.();
+      stop = wanted ? refractAllSurfaces(wanted === 'small') : null;
+      running = wanted;
     };
     sync();
     const unsubscribe = subscribeFx(sync);

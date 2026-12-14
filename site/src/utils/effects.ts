@@ -30,8 +30,12 @@ export type FxProfile = {
   starFps: number;
   starDensity: number;
   meteors: boolean;
-  /** SVG refraction: the header always has it; High and Ultra give it to every glass surface. */
-  refraction: 'header' | 'all';
+  /**
+   * SVG refraction: the header always has it; High and Ultra give it to every glass surface.
+   * 'small' is the first step down (everything except the big cards and panels): the frame
+   * monitor takes it when the big refracting surfaces turn out to be too heavy for the GPU.
+   */
+  refraction: 'header' | 'small' | 'all';
   /** Planets, galaxy and pulsar: flat CSS sprites, or physically shaded WebGL bodies. */
   bodies: 'css' | 'gl';
   /** WebGL body detail: 1 = shaded, 2 = adds shadows, rays and fine surface detail. */
@@ -98,7 +102,7 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     holeFps: 40,
     holeSteps: 180,
     holeDetail: 1,
-    starFps: 30,
+    starFps: 24,
     starDensity: 1,
     meteors: true,
     refraction: 'all',
@@ -117,7 +121,7 @@ export const PROFILES: Record<FxTier, FxProfile> = {
     holeFps: 60,
     holeSteps: 200,
     holeDetail: 1,
-    starFps: 60,
+    starFps: 30,
     starDensity: 1,
     meteors: true,
     refraction: 'all',
@@ -194,6 +198,7 @@ const CHOICE_KEY = 'shx-fx';
 const AUTO_KEY = 'shx-fx-auto';
 const BOOT_KEY = 'shx-boot';
 const CRASH_KEY = 'shx-crashes';
+const GLASS_KEY = 'shx-fx-glass';
 
 const isTier = (value: unknown): value is FxTier => FX_TIERS.includes(value as FxTier);
 const isChoice = (value: unknown): value is FxChoice => value === 'auto' || isTier(value);
@@ -272,10 +277,30 @@ let profile: FxProfile = PROFILES.high;
 const listeners = new Set<() => void>();
 let started = false;
 
+/** Dev only (localhost): tweak single budgets from the console while profiling, see `__fx` in cosmosState. */
+let override: Partial<FxProfile> = {};
+
+export const overrideProfile = (patch: Partial<FxProfile>) => {
+  override = { ...override, ...patch };
+  apply();
+};
+
+/**
+ * How far the frame monitor has already taken the refracting glass down this visit:
+ * 0 = as the tier says, 1 = no refraction on big surfaces, 2 = header only.
+ */
+let glassCap: 0 | 1 | 2 = 0;
+
+const capGlass = (refraction: FxProfile['refraction']): FxProfile['refraction'] => {
+  if (glassCap === 2 || refraction === 'header') return 'header';
+  return glassCap === 1 ? 'small' : refraction;
+};
+
 const buildProfile = (): FxProfile => {
   const base = PROFILES[state.tier];
   const capped = state.phone ? phoneProfile(base, state.tier) : base;
-  return state.safe ? safeProfile(capped) : capped;
+  const built = state.safe ? safeProfile(capped) : capped;
+  return { ...built, refraction: capGlass(built.refraction), ...override };
 };
 
 const apply = () => {
@@ -334,6 +359,9 @@ export const initEffects = () => {
   const remembered = readStorage(window.sessionStorage, AUTO_KEY);
   // A tier the monitor already demoted to this session sticks across reloads.
   state.autoTier = isTier(remembered) && FX_TIERS.indexOf(remembered) < FX_TIERS.indexOf(detected) ? remembered : detected;
+  // So does a glass step the monitor already took: a reload must not replay the stutter that caused it.
+  const glass = Number(readStorage(window.sessionStorage, GLASS_KEY) ?? 0);
+  glassCap = glass >= 2 ? 2 : glass >= 1 ? 1 : 0;
 
   if (isChoice(forced)) {
     state.choice = forced;
@@ -369,6 +397,9 @@ export const setFxChoice = (choice: FxChoice) => {
     removeStorage(window.localStorage, CRASH_KEY);
   }
   writeStorage(window.localStorage, CHOICE_KEY, choice);
+  // Choosing again is "try it once more": give the glass its full budget back and let the monitor re-judge.
+  glassCap = 0;
+  removeStorage(window.sessionStorage, GLASS_KEY);
   resetMonitor();
   apply();
 };
@@ -383,7 +414,12 @@ export const enterSafeMode = () => {
 
 /* ---- Frame-time monitor ---------------------------------------------------- */
 
-const WINDOW = 72;
+/** Median frame time (ms) past which the glass steps down / Auto drops a whole tier. */
+const GLASS_SLOW = 30;
+const TIER_SLOW = 38;
+const WINDOW = 48;
+const MIN_FRAMES = 32;
+const CHECK_EVERY = 16;
 const frames: number[] = [];
 let sinceCheck = 0;
 let quietUntil = 0;
@@ -394,28 +430,46 @@ const resetMonitor = (cooldownMs = 3500) => {
   quietUntil = performance.now() + cooldownMs;
 };
 
+/** Something else (the hole's resolution governor) just changed the cost of a frame: judge afresh. */
+export const fxAdjusted = () => resetMonitor(2200);
+
 /**
- * Called once per animation frame by the cosmos ticker. If the median frame
- * takes longer than 38ms (under ~26fps) the page is struggling on this device,
- * so Auto drops one tier. A steady 33ms is only a 30Hz display / low-power cap,
- * which is no reason to degrade. It never climbs back on its own, so it can't flap.
+ * Called once per animation frame by the cosmos ticker. If the median frame takes longer than
+ * 30ms (glass) / 38ms (whole tier) the page is struggling on this device. A steady 33ms is only
+ * a 30Hz display / low-power cap, which is no reason to degrade a whole tier. It never climbs
+ * back on its own, so it can't flap. The ladder, cheapest sacrifice first:
  *
- * Phones are watched on every tier, pinned or not, and when even Low crawls
- * (median over 50ms) the heavy effects go off entirely rather than risk a reload.
+ *   1. refraction off on the big cards and panels (the SVG backdrop filter is by far the most
+ *      expensive glass there is, and its cost explodes once two large surfaces are on screen),
+ *   2. refraction on the header only,
+ *   3. Auto drops one whole tier (a pinned tier is never taken away from the visitor).
+ *
+ * The first two steps are watched on every desktop tier, pinned or not, and only while the hole
+ * is out of the picture: while it is on screen it is the hole that costs, and the hole has its
+ * own resolution governor. Phones are watched on every tier, and when even Low crawls (median
+ * over 50ms) the heavy effects go off entirely rather than risk a reload.
  */
-export const fxFrame = (delta: number, now: number) => {
+export const fxFrame = (delta: number, now: number, holeVisible = false) => {
   if (state.safe) return;
-  const watching = state.choice === 'auto' || state.phone;
-  if (!watching) return;
+  const auto = state.choice === 'auto' || state.phone;
+  const glassHeavy = profile.refraction !== 'header';
+  if (!auto && !glassHeavy) return;
   if (state.tier === 'low' && !state.phone) return;
   if (now < quietUntil) return;
   // A frame this long is a tab switch or a debugger pause, not slowness.
   if (delta > 400) return;
 
+  if (holeVisible && !auto) {
+    // A pinned tier is only judged on its glass, and the hole's frames say nothing about that.
+    frames.length = 0;
+    sinceCheck = 0;
+    return;
+  }
+
   frames.push(delta);
   if (frames.length > WINDOW) frames.shift();
   sinceCheck += 1;
-  if (frames.length < WINDOW || sinceCheck < 24) return;
+  if (frames.length < MIN_FRAMES || sinceCheck < CHECK_EVERY) return;
   sinceCheck = 0;
 
   const sorted = [...frames].sort((a, b) => a - b);
@@ -425,7 +479,16 @@ export const fxFrame = (delta: number, now: number) => {
     if (state.phone && median > 50) enterSafeMode();
     return;
   }
-  if (median <= 38) return;
+  // Glass is judged more strictly than a whole tier: giving up the big cards' refraction costs a
+  // little polish, and a page that scrolls at 30fps already feels heavy.
+  if (glassHeavy && !holeVisible && median > GLASS_SLOW) {
+    glassCap = profile.refraction === 'all' ? 1 : 2;
+    writeStorage(window.sessionStorage, GLASS_KEY, String(glassCap));
+    resetMonitor(3000);
+    apply();
+    return;
+  }
+  if (median <= TIER_SLOW || !auto) return;
 
   const next = FX_TIERS[Math.max(0, FX_TIERS.indexOf(state.tier) - 1)];
   state.autoTier = next;

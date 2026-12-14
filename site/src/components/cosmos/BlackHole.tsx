@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../../i18n';
-import { getProfile, isPhone, subscribeFx } from '../../utils/effects';
+import { fxAdjusted, getProfile, isPhone, subscribeFx } from '../../utils/effects';
 import { blackHoleFragment, blackHoleVertex } from './blackHoleShader';
 import { clamp, cosmos, lerp, smoothstep, subscribeCosmos } from './cosmosState';
 
@@ -177,9 +177,15 @@ export const BlackHole = () => {
     let paused = false;
     let yaw = 0.35;
     let pitch = 0.2;
-    // Phones scale the budget down further if the page cannot keep up.
+    // Dynamic resolution: the ray-march costs about the same per pixel everywhere, so when the
+    // page cannot keep up the hole renders fewer pixels (it is upscaled and soft-edged anyway)
+    // instead of the whole tier being thrown away. Fast frames earn the pixels back, slowly.
     let quality = 1;
+    let ceiling = 1;
     let slowFrames = 0;
+    let calmFrames = 0;
+    let lastGrow = -99;
+    let settleUntil = 0;
 
     // Resting position of the hole in canvas pixels, from the actual page layout.
     // Desktop: right of the copy. Phones: centred between the header and the hero text.
@@ -421,13 +427,31 @@ export const BlackHole = () => {
         return;
       }
 
-      // Phones: if the page is crawling, shrink the ray-march before the browser gives up on it.
+      // If the page is crawling, shrink the ray-march before the browser gives up on it.
       lastDelta = lerp(lastDelta, delta, 0.1);
-      if (phone && time - born > 5) {
-        slowFrames = lastDelta > 42 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-        if (slowFrames > 45 && quality > 0.5) {
-          quality *= 0.8;
+      if (time - born > (phone ? 5 : 2.5) && time > settleUntil) {
+        const holeFps = getProfile().holeFps;
+        // ~1.4x the frame the tier aims for, never stricter than 28fps: a 30Hz display is not "slow".
+        const limit = phone ? 42 : Math.max(36, 1400 / holeFps);
+        const floor = phone ? 0.5 : 0.4;
+        slowFrames = lastDelta > limit ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        calmFrames = lastDelta < limit * 0.6 ? calmFrames + 1 : 0;
+        if (slowFrames > (phone ? 45 : 24) && quality > floor) {
+          // Grew and immediately choked: that size is too much for this machine, stop trying it.
+          if (time - lastGrow < 20) ceiling = quality * 0.8;
+          quality = Math.max(floor, quality * 0.8);
           slowFrames = 0;
+          calmFrames = 0;
+          settleUntil = time + 0.7;
+          lastDelta = Math.min(lastDelta, limit);
+          fxAdjusted();
+          resize();
+        } else if (calmFrames > 420 && quality < ceiling) {
+          quality = Math.min(ceiling, quality * 1.2);
+          lastGrow = time;
+          calmFrames = 0;
+          settleUntil = time + 0.7;
+          fxAdjusted();
           resize();
         }
       }
@@ -501,7 +525,7 @@ export const BlackHole = () => {
       gl.uniform1f(uCrop, cropped ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       rendered = true;
-    });
+    }, 'hole');
 
     return () => {
       unsubscribe();

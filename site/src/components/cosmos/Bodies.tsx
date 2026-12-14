@@ -171,7 +171,7 @@ export const Bodies = () => {
 
       if (!drawing && wasDrawing) gl.clear(gl.COLOR_BUFFER_BIT);
       wasDrawing = drawing;
-    });
+    }, 'bodies');
 
     return () => {
       unsubscribe();

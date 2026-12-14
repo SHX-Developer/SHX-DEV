@@ -3,7 +3,7 @@
  * (black hole, starfield, planets, nebulae, HUD). One loop, one set of reads.
  */
 
-import { fxFrame } from '../../utils/effects';
+import { fxFrame, getFx, getProfile, overrideProfile } from '../../utils/effects';
 
 export type CosmosMode = 'full' | 'lite';
 
@@ -58,6 +58,14 @@ export const cosmos = {
 type Subscriber = (time: number, delta: number) => void;
 
 const subscribers = new Set<Subscriber>();
+const labels = new WeakMap<Subscriber, string>();
+
+/**
+ * Per-layer CPU time of the shared ticker. Off unless asked for (from the console on localhost:
+ * `__cosmosProf.start()`, wait, `__cosmosProf.stop()`), so it costs one null check per frame.
+ */
+type Stat = { frames: number; total: number; max: number };
+let profile: Record<string, Stat> | null = null;
 let frame = 0;
 let lastTime = 0;
 let lastScrollY = 0;
@@ -95,7 +103,7 @@ const tick = (now: number) => {
   const rawDelta = now - lastTime || 16.7;
   const delta = Math.min(64, rawDelta);
   lastTime = now;
-  fxFrame(rawDelta, now);
+  fxFrame(rawDelta, now, cosmos.hole.presence > 0.04 && cosmos.hole.strength > 0.04);
 
   cosmos.scrollY = window.scrollY;
   const instant = ((cosmos.scrollY - lastScrollY) / delta) * 16.7;
@@ -107,7 +115,21 @@ const tick = (now: number) => {
   cosmos.px += (targetPx - cosmos.px) * follow;
   cosmos.py += (targetPy - cosmos.py) * follow;
 
-  subscribers.forEach((subscriber) => subscriber(now / 1000, delta));
+  if (profile) {
+    const stats = profile;
+    subscribers.forEach((subscriber) => {
+      const started = performance.now();
+      subscriber(now / 1000, delta);
+      const took = performance.now() - started;
+      const label = labels.get(subscriber) ?? 'layer';
+      const stat = (stats[label] ??= { frames: 0, total: 0, max: 0 });
+      stat.frames += 1;
+      stat.total += took;
+      stat.max = Math.max(stat.max, took);
+    });
+  } else {
+    subscribers.forEach((subscriber) => subscriber(now / 1000, delta));
+  }
   frame = window.requestAnimationFrame(tick);
 };
 
@@ -139,6 +161,30 @@ const start = () => {
   // Handy for inspecting the sky from the console while developing locally.
   if (window.location.hostname === 'localhost') {
     (window as unknown as { __cosmos: typeof cosmos }).__cosmos = cosmos;
+    (window as unknown as { __fx: unknown }).__fx = {
+      override: overrideProfile,
+      profile: getProfile,
+      state: getFx,
+    };
+    (window as unknown as { __cosmosProf: unknown }).__cosmosProf = {
+      start: () => {
+        profile = {};
+      },
+      stop: () => {
+        const result = Object.fromEntries(
+          Object.entries(profile ?? {}).map(([label, stat]) => [
+            label,
+            {
+              frames: stat.frames,
+              avgMs: +(stat.total / Math.max(1, stat.frames)).toFixed(3),
+              maxMs: +stat.max.toFixed(2),
+            },
+          ]),
+        );
+        profile = null;
+        return result;
+      },
+    };
   }
 
   measure();
@@ -156,8 +202,9 @@ const start = () => {
 
 export const remeasureCosmos = measure;
 
-export const subscribeCosmos = (subscriber: Subscriber) => {
+export const subscribeCosmos = (subscriber: Subscriber, label = 'layer') => {
   start();
+  labels.set(subscriber, label);
   subscribers.add(subscriber);
   if (!frame && !document.hidden) {
     lastTime = performance.now();

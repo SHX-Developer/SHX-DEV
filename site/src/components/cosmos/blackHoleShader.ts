@@ -192,6 +192,12 @@ void main(){
   // Appear / vanish by scaling the whole picture about the hole.
   uv /= max(u_zoom, 0.015);
 
+  // Past this radius the soft edge below multiplies everything by zero: don't march those pixels.
+  if (dot(uv, uv) > 1.85) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+
   vec3 ro = u_cam;
   vec3 fwd = normalize(-ro);
   vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
@@ -208,6 +214,8 @@ void main(){
   // shadow a perfectly round, anti-aliased edge however coarse the render resolution is.
   float b = sqrt(h2);
   const float B_CRIT = 2.598;
+  // Far from the hole the path is nearly straight: the step may grow with the radius for longer.
+  const float STEP_MAX = 5.0;
   float aa = 1.15 * length(u_cam) * u_fov / (u_ref / max(u_zoom, 0.015));
 
   vec3 color = vec3(0.0);
@@ -222,10 +230,11 @@ void main(){
     if (r < 1.0){ captured = true; break; }
     if (r > 26.0 && dot(pos, vel) > 0.0) break;
 
-    float stepLen = 0.17 * clamp(r * 0.24, 0.32, 3.2) * u_stepScale;
+    float stepLen = 0.17 * clamp(r * 0.24, 0.32, STEP_MAX) * u_stepScale;
     vec3 prev = pos;
 
-    vec3 acc = -1.5 * h2 * pos / pow(dot(pos, pos), 2.5);
+    float r2 = r * r;
+    vec3 acc = (-1.5 * h2 / (r2 * r2 * r)) * pos;
     vel += acc * stepLen;
     pos += vel * stepLen;
 

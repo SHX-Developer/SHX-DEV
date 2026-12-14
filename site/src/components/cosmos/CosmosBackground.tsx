@@ -310,7 +310,7 @@ export const CosmosBackground = () => {
           hudPosRef.current.textContent = `${(progress * 100).toFixed(1).padStart(5, '0')}%`;
         }
       }
-    });
+    }, 'background');
 
     return () => {
       unsubscribe();

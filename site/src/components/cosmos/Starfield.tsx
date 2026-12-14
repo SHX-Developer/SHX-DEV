@@ -296,7 +296,7 @@ export const Starfield = () => {
       lastHole = holeSig;
       lastDraw = time;
       draw(time, elapsed);
-    });
+    }, 'stars');
 
     return () => {
       unsubscribe();

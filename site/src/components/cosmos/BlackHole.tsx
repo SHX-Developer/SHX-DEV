@@ -497,7 +497,7 @@ export const BlackHole = () => {
       gl.uniform1f(uRef, height * (viewH / boxH));
       gl.uniform1f(uZoom, zoom);
       gl.uniform1f(uRipple, ripple);
-      gl.uniform1f(uStepScale, phone ? 1.4 : 1);
+      gl.uniform1f(uStepScale, phone ? 1.25 : 1);
       gl.uniform1f(uCrop, cropped ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       rendered = true;

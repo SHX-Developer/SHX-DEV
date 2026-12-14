@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { Project } from '../data/projects';
 import { useLanguage } from '../i18n';
+import { CARD_IMAGE_SIZES, imageSrcSet } from '../utils/images';
 import { isPerformanceLite } from '../utils/performance';
 import { ArrowRightIcon } from './ui/Icons';
 import { BrandLogo } from './ui/BrandLogo';
@@ -57,6 +58,8 @@ export const ProjectCard = ({
           {project.screenshot && !coverFailed ? (
             <img
               src={project.screenshot}
+              srcSet={imageSrcSet(project.screenshot)}
+              sizes={CARD_IMAGE_SIZES}
               alt={`${project.title} — preview`}
               loading="lazy"
               decoding="async"

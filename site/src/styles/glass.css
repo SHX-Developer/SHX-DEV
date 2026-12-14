@@ -1112,9 +1112,18 @@ html.menu-open {
 }
 
 .project-modal-backdrop {
-  background: radial-gradient(120% 90% at 50% 0%, rgba(40, 20, 90, 0.36), rgba(4, 2, 10, 0.64));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(40, 20, 90, 0.5), rgba(4, 2, 10, 0.82));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+}
+
+/*
+ * The project sheet scrolls, and its glass layer (::before, inset: 0) scrolls away with the
+ * content: past the first screen nothing was tinting or blurring the page behind the text.
+ * A fill on the sheet itself does not scroll, so text always sits on a calm surface.
+ */
+html .project-modal.project-modal {
+  background-color: rgba(10, 7, 22, 0.93);
 }
 
 /* ==========================================================================

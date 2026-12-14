@@ -205,7 +205,7 @@ const projectRu: Record<string, LocalizedProject> = {
       'Переиспользуемая дизайн-система',
       'Трёхъязычный продуктовый нарратив',
     ],
-    products: ['shx.dev', 'SHX DEV Bot', 'SHX DEV App'],
+    products: ['shxdev.com', 'SHX DEV Bot', 'SHX DEV App'],
     monetization: ['Коллаборации', 'Freelance-возможности', 'Партнёрства'],
     tags: ['ПОРТФОЛИО', 'БРЕНД', 'DEV'],
     meta: 'ЭКОСИСТЕМА · БРЕНД',

@@ -9,6 +9,6 @@ type BrandLogoProps = {
  */
 export const BrandLogo = ({ size = 'md', className = '' }: BrandLogoProps) => (
   <span className={`brand-logo brand-logo-${size} ${className}`.trim()} aria-hidden="true">
-    <img src="/brand/Logo.png" alt="" width="515" height="478" decoding="async" draggable={false} />
+    <img src="/brand/Logo-256.webp" alt="" width="515" height="478" decoding="async" draggable={false} />
   </span>
 );

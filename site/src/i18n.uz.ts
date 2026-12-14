@@ -198,7 +198,7 @@ export const projectUz: Record<string, LocalizedProject> = {
       'Qayta ishlatiladigan dizayn tizimi',
       'Uch tilli mahsulot hikoyasi',
     ],
-    products: ['shx.dev', 'SHX DEV Bot', 'SHX DEV App'],
+    products: ['shxdev.com', 'SHX DEV Bot', 'SHX DEV App'],
     monetization: ['Hamkorliklar', 'Freelance imkoniyatlar', 'Sherikliklar'],
     tags: ['PORTFOLIO', 'BREND', 'DEV'],
     meta: 'EKOTIZIM · BREND',

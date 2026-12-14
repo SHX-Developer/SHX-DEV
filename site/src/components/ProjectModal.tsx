@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import type { Project } from '../data/projects';
 import { useLanguage } from '../i18n';
+import { SHEET_IMAGE_SIZES, imageSrcSet, imageThumb } from '../utils/images';
 import { ArrowRightIcon, CloseIcon, ExternalLinkIcon } from './ui/Icons';
 import { BrandLogo } from './ui/BrandLogo';
 
@@ -108,6 +109,8 @@ const ProductPreview = ({
       <img
         className="showcase-live-shot is-gallery"
         src={imageSource}
+        srcSet={imageSrcSet(imageSource)}
+        sizes={SHEET_IMAGE_SIZES}
         decoding="async"
         onError={() => setImageFailed(true)}
         alt={`${project.title} — ${previewLabel}`}
@@ -166,6 +169,8 @@ const ProductPreview = ({
       <img
         className="showcase-live-shot"
         src={project.screenshot}
+        srcSet={imageSrcSet(project.screenshot)}
+        sizes={SHEET_IMAGE_SIZES}
         decoding="async"
         alt={`${project.title} — ${copy.liveInterface}`}
       />
@@ -315,7 +320,14 @@ const PreviewThumbnail = ({
       onClick={onSelect}
     >
       {!imageFailed && source ? (
-        <img src={source} alt="" aria-hidden="true" onError={() => setImageFailed(true)} />
+        <img
+          src={imageThumb(source)}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          onError={() => setImageFailed(true)}
+        />
       ) : (
         <span className="showcase-thumbnail-fallback" aria-hidden="true">
           {String(index + 1).padStart(2, '0')}
@@ -448,8 +460,12 @@ export const ProjectModal = ({ project, labels, onClose }: ProjectModalProps) =>
     if (!project) return;
 
     setActivePreview(0);
+    // Warm the carousel, but with the same candidate the visible <img> will pick (sizes and srcset
+    // first, then src), so a phone fetches the 960px copies and not four full-size originals.
     previewSources.forEach((source) => {
       const image = new Image();
+      image.sizes = SHEET_IMAGE_SIZES;
+      image.srcset = imageSrcSet(source) ?? '';
       image.src = source;
     });
     const previousOverflow = document.body.style.overflow;

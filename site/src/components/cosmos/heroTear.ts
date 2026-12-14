@@ -52,6 +52,9 @@ export const createHeroTear = () => {
   let builtLang = '';
   let builtBands = 0;
   let hero: HTMLElement | null = null;
+  /** Lowest edge of the blocks at rest, in document space. */
+  let restBottom = 0;
+  let layerHidden = false;
   const field: WarpField = createWarp();
 
   const getLayer = () => {
@@ -70,11 +73,13 @@ export const createHeroTear = () => {
       (el) => !el.closest('.swallow-layer'),
     );
     let reach = 0;
+    restBottom = 0;
     victims = found.map((el) => {
       const known = victims.find((victim) => victim.el === el);
       const rect = el.getBoundingClientRect();
       const left = rect.left;
       const top = rect.top + window.scrollY;
+      restBottom = Math.max(restBottom, top + rect.height);
       for (const [cx, cy] of [
         [left, top],
         [left + rect.width, top],
@@ -100,6 +105,8 @@ export const createHeroTear = () => {
   const release = () => {
     victims.forEach(destroyGhost);
     builtBands = 0;
+    layerHidden = false;
+    if (layer) layer.style.display = '';
     if (!hero?.isConnected) hero = document.querySelector<HTMLElement>('.hero');
     hero?.style.removeProperty('--hero-veil');
   };
@@ -296,6 +303,17 @@ export const createHeroTear = () => {
     // The dark veil behind the headline goes with it.
     if (!hero?.isConnected) hero = document.querySelector<HTMLElement>('.hero');
     hero?.style.setProperty('--hero-veil', (1 - ease(0.05, 0.7, t)).toFixed(3));
+
+    // Once the whole hero has fallen in and the page is well past it, nothing of the tear can be on
+    // screen. Take the copies out of rendering altogether: each strip is its own compositor layer,
+    // and dozens of them idling for the rest of the page are memory for nothing. Scrolling back up
+    // shows the layer again before the next strip positions are written, so nothing pops.
+    const gone = t >= 0.999 && scrollY > restBottom + opts.vh * 0.25;
+    if (gone !== layerHidden && layer) {
+      layerHidden = gone;
+      layer.style.display = gone ? 'none' : '';
+    }
+    if (gone) return;
 
     for (const victim of victims) {
       const ghost = victim.ghost;

@@ -144,7 +144,10 @@ const phoneProfile = (base: FxProfile, tier: FxTier): FxProfile => {
     ...base,
     holePixels: low ? 0.11 : medium ? 0.16 : 0.22,
     holeFps: low ? 20 : 24,
-    holeSteps: low ? 60 : 78,
+    // The rays that draw the arc over the top of the shadow loop round the hole for a long way
+    // before they meet the disk. With too few steps they run out of road (and are drawn as
+    // nothing), so the disk reads as two cut wings. The picture is a tiny crop, so steps are cheap.
+    holeSteps: low ? 100 : 132,
     holeDetail: 0,
     starFps: 0,
     starDensity: low ? 0.3 : 0.45,

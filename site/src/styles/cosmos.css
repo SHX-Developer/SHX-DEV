@@ -697,9 +697,6 @@ html.is-dragging-hole * {
   top: 0;
   left: 0;
   z-index: 2;
-  /* The strips are added together (plus-lighter) inside this group: two neighbours that each cover
-     part of a pixel then sum to exactly one whole pixel, so no hairline shows where they meet. */
-  isolation: isolate;
   width: 0;
   height: 0;
   overflow: visible;

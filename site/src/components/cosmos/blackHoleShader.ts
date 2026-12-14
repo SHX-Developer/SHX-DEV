@@ -36,6 +36,11 @@ uniform float u_stepScale;
 // 1 when the canvas is a crop that ends above the viewport bottom: fade the cut edge.
 uniform float u_crop;
 
+// x*x, never pow(x, 2.0): pow with a negative base is undefined in GLSL (NaN on some drivers).
+float sq(float x){
+  return x * x;
+}
+
 float hash(vec3 p){
   p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
   p *= 17.0;
@@ -122,16 +127,16 @@ vec3 diskColor(vec3 pos, vec3 vel){
   // Ring structure: fine concentric lanes, three bold bright rings and two
   // dark gaps (Cassini-style), so the disk reads as a system of rings.
   float lanes = 0.8 + 0.2 * sin(r * 24.0 + noise(vec3(r * 3.0, 4.0, 0.0)) * 6.0);
-  float ringA = exp(-pow((r - 3.1) * 5.0, 2.0));
-  float ringB = exp(-pow((r - 4.9) * 4.0, 2.0));
-  float ringC = exp(-pow((r - 7.2) * 3.2, 2.0));
-  float gapA  = exp(-pow((r - 4.0) * 8.0, 2.0));
-  float gapB  = exp(-pow((r - 6.2) * 7.0, 2.0));
+  float ringA = exp(-sq((r - 3.1) * 5.0));
+  float ringB = exp(-sq((r - 4.9) * 4.0));
+  float ringC = exp(-sq((r - 7.2) * 3.2));
+  float gapA  = exp(-sq((r - 4.0) * 8.0));
+  float gapB  = exp(-sq((r - 6.2) * 7.0));
   float structure = lanes * (1.0 + 0.85 * ringA + 0.55 * ringB + 0.4 * ringC);
   structure *= 1.0 - 0.72 * gapA - 0.6 * gapB;
 
   // White-hot lip right at the inner edge.
-  float lip = exp(-pow((r - inner) * 4.5, 2.0));
+  float lip = exp(-sq((r - inner) * 4.5));
 
   vec3 hot  = vec3(0.96, 0.80, 1.00);
   vec3 mid  = vec3(0.58, 0.26, 1.00);
@@ -155,7 +160,7 @@ vec3 diskColor(vec3 pos, vec3 vel){
       float oi = 1.15 * pow(inner / ri, 1.5);
       float da = mod(ang - (fi * 2.1 + oi * u_time) + 3.14159265, 6.2831853) - 3.14159265;
       float len = da < 0.0 ? 1.7 : 0.4;
-      float spot = exp(-pow((r - ri) / 0.17, 2.0)) * exp(-pow(da * ri / len, 2.0));
+      float spot = exp(-sq((r - ri) / 0.17)) * exp(-sq(da * ri / len));
       bright += spot * 1.1 * (1.0 - t * 0.5);
     }
   }
@@ -181,7 +186,7 @@ void main(){
   // Birth ripple: a ring of pinched space runs out from the centre while the hole opens.
   if (u_ripple < 0.999){
     float front = u_ripple * 1.7;
-    float bump = exp(-pow((length(uv) / max(u_zoom, 0.05) - front) / 0.17, 2.0));
+    float bump = exp(-sq((length(uv) / max(u_zoom, 0.05) - front) / 0.17));
     uv *= 1.0 - 0.075 * (1.0 - u_ripple) * bump;
   }
   // Appear / vanish by scaling the whole picture about the hole.
@@ -227,7 +232,7 @@ void main(){
     float rr = length(pos.xz);
     if (u_detail > 0.5 && rr > 2.0 && rr < 10.5){
       float k = (rr - 2.0) / 8.5;
-      float slab = exp(-pow(pos.y / (0.14 + 0.07 * rr), 2.0));
+      float slab = exp(-sq(pos.y / (0.14 + 0.07 * rr)));
       vec3 hz = mix(vec3(0.62, 0.34, 1.0), vec3(0.3, 0.08, 0.74), k);
       haze += hz * slab * pow(1.0 - k, 1.6) * stepLen * 0.11 * transmit;
     }
@@ -265,8 +270,8 @@ void main(){
     // hair-thin line that hugs the shadow, brighter on the side the gas is rushing towards
     // us, and it carries no halo: the glow belongs to the disk, not to the shadow.
     float side = 0.5 + 0.5 * clamp(uv.x / max(length(uv), 0.0001), -1.0, 1.0);
-    float ring = exp(-pow((b - B_CRIT - 0.015) / max(0.055, aa * 1.8), 2.0));
-    ring += 0.04 * exp(-pow((b - B_CRIT) / 0.35, 2.0));
+    float ring = exp(-sq((b - B_CRIT - 0.015) / max(0.055, aa * 1.8)));
+    ring += 0.04 * exp(-sq((b - B_CRIT) / 0.35));
     color += vec3(0.84, 0.7, 1.0) * ring * (0.1 + 0.3 * side) * transmit;
   }
 

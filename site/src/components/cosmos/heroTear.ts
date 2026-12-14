@@ -21,7 +21,8 @@ const BLEED = 48;
 /** Below this average thickness (px) a wound-up strip is gone; above THIN_FULL it is fully there. */
 const THIN_MIN = 2;
 const THIN_FULL = 11;
-const OVERLAP = 0;
+/** Neighbouring strips overlap by twice this (px): a hair, so no gap can open where they meet. */
+const OVERLAP = 0.25;
 const SELECTOR = '.hero-copy > *, .hero-stats';
 
 type Ghost = {
@@ -116,7 +117,11 @@ export const createHeroTear = () => {
     const axisX = width >= height * 1.6 ? true : height >= width * 1.6 ? false : Math.abs(dx) * 0.6 >= Math.abs(dy);
     const length = axisX ? width : height;
     const count = Math.max(1, Math.min(bands, Math.ceil(length / 22)));
-    const edges = Array.from({ length: count + 1 }, (_, i) => (length * i) / count);
+    // Cuts land on whole pixels: where a block is still nearly at rest, two neighbours then meet
+    // exactly on a pixel boundary instead of both half-covering the same pixel (a faint dark seam).
+    const edges = Array.from({ length: count + 1 }, (_, i) =>
+      i === count ? length : Math.round((length * i) / count),
+    );
 
     // The copies sit under the same ancestors as the original (as empty, box-less shells) so every
     // descendant selector in the stylesheet still matches them.
@@ -187,7 +192,6 @@ export const createHeroTear = () => {
       ss.height = axisX ? `${height}px` : `${edges[i + 1] - edges[i]}px`;
       ss.transformOrigin = '0 0';
       ss.opacity = '0';
-      ss.mixBlendMode = 'plus-lighter';
       ss.pointerEvents = 'none';
       ss.willChange = 'transform, opacity';
       strip.append(copy);

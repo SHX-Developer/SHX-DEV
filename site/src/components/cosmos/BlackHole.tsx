@@ -320,12 +320,32 @@ export const BlackHole = () => {
       else resize();
     });
 
+    // A GPU reset (driver hiccup, a heavy frame elsewhere on the page) takes the context away for a
+    // moment. preventDefault() lets the browser give it back: the shader is rebuilt and the hole simply
+    // reappears. Only if it stays gone does the flat hole take over for good.
+    let restoreTimer = 0;
     const onLost = (event: Event) => {
       event.preventDefault();
       paused = true;
-      shutDown();
+      gl = null;
+      window.clearTimeout(restoreTimer);
+      restoreTimer = window.setTimeout(shutDown, 3000);
+    };
+    const onRestored = () => {
+      window.clearTimeout(restoreTimer);
+      if (useFallback) return;
+      if (!initGl()) {
+        shutDown();
+        return;
+      }
+      width = 0;
+      height = 0;
+      resize();
+      rendered = false;
+      paused = false;
     };
     canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
 
     const hole = cosmos.hole;
     let lastDelta = 16;
@@ -493,7 +513,9 @@ export const BlackHole = () => {
       grab?.removeEventListener('pointercancel', onUp);
       document.documentElement.classList.remove('is-dragging-hole');
       window.removeEventListener('resize', resize);
+      window.clearTimeout(restoreTimer);
       canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       releaseGl();
     };
   }, []);

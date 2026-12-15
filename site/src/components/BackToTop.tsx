@@ -49,6 +49,7 @@ export const BackToTop = () => {
           whileTap={reducedMotion ? undefined : { scale: 0.9 }}
           onClick={() => scrollToSection('#top')}
         >
+          <span className="back-to-top-ring" aria-hidden="true" />
           <span className="back-to-top-core">
             <ArrowRightIcon />
           </span>

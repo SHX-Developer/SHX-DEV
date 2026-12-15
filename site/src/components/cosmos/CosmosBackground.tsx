@@ -11,8 +11,8 @@ import type { Placement, PlanetKind } from './cosmosLayout';
 import { clamp, cosmos, lerp, remeasureCosmos, subscribeCosmos } from './cosmosState';
 
 /** Nebula hue at the centre of each page section, in order. */
-const SECTION_HUES = [268, 250, 284, 204, 262, 314, 272];
-const SECTION_NAMES = ['ORIGIN', 'PROJECTS', 'ABOUT', 'PROCESS', 'ECOSYSTEM', 'JOURNEY', 'CONTACT'];
+const SECTION_HUES = [268, 250, 284, 204, 262, 314, 330, 272];
+const SECTION_NAMES = ['ORIGIN', 'PROJECTS', 'ABOUT', 'PROCESS', 'ECOSYSTEM', 'JOURNEY', 'BEYOND', 'CONTACT'];
 
 const NEBULAE = [
   { x: 0.78, y: 0.12, size: 1.05, parallax: 0.05, shift: 90 },

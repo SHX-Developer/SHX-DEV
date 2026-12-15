@@ -239,14 +239,14 @@
   display: inline-flex;
   height: 42px;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 999px;
   color: rgba(244, 239, 255, 0.78);
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
   text-decoration: none;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   transition:
@@ -627,7 +627,8 @@ html.menu-open {
   overflow: hidden;
 }
 
-@media (max-width: 1239px) {
+/* Seven links + the CTA only fit from 1360px up. */
+@media (max-width: 1359px) {
   .nav-cta {
     display: none;
   }
@@ -740,6 +741,7 @@ html.menu-open {
   .timeline-v2-event-copy,
   .timeline-v2-roadmap,
   .contact-v2-path,
+  .beyond-card,
   .contact-v2-channels,
   .project-modal,
   .language-menu,
@@ -767,6 +769,7 @@ html.menu-open {
   .timeline-v2-event-copy,
   .timeline-v2-roadmap,
   .contact-v2-path,
+  .beyond-card,
   .contact-v2-channels,
   .project-modal,
   .language-menu,
@@ -800,6 +803,7 @@ html.menu-open {
   .timeline-v2-event-copy,
   .timeline-v2-roadmap,
   .contact-v2-path,
+  .beyond-card,
   .contact-v2-channels,
   .project-modal,
   .language-menu,
@@ -835,6 +839,7 @@ html.menu-open {
   .timeline-v2-event-copy,
   .timeline-v2-roadmap,
   .contact-v2-path,
+  .beyond-card,
   .contact-v2-channels,
   .project-modal,
   .language-menu,
@@ -863,6 +868,7 @@ html.menu-open {
   .timeline-v2-event-copy,
   .timeline-v2-roadmap,
   .contact-v2-path,
+  .beyond-card,
   .contact-v2-channels,
   .project-modal,
   .language-menu,
@@ -975,6 +981,7 @@ html.menu-open {
 .hero-stats,
 .contact-v2-channels,
 .contact-v2-path,
+.beyond-card,
 .about-v2-profile,
 .timeline-v2-roadmap,
 .timeline-v2-event-copy {

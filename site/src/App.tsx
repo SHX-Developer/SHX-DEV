@@ -9,6 +9,7 @@ import { Header } from './components/Header';
 import { SiteCursor } from './components/SiteCursor';
 import { LanguageProvider, useLanguage } from './i18n';
 import { AboutSection } from './sections/AboutSection';
+import { BeyondSection } from './sections/BeyondSection';
 import { BuildProcessSection } from './sections/BuildProcessSection';
 import { ContactSection } from './sections/ContactSection';
 import { EcosystemSection } from './sections/EcosystemSection';
@@ -72,6 +73,7 @@ const AppContent = () => {
         <BuildProcessSection />
         <EcosystemSection />
         <TimelineSection />
+        <BeyondSection />
         <ContactSection />
       </main>
       <Footer />

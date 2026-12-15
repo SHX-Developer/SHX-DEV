@@ -1,4 +1,4 @@
-import { GitHubIcon, MailIcon, TelegramIcon, XIcon } from '../components/ui/Icons';
+import { GitHubIcon, MailIcon, TelegramIcon } from '../components/ui/Icons';
 import type { ComponentType, SVGProps } from 'react';
 
 type Social = {
@@ -11,6 +11,5 @@ type Social = {
 export const socials: Social[] = [
   { href: 'https://github.com/SHX-Developer', label: 'GitHub', Icon: GitHubIcon },
   { href: 'https://t.me/shxdev', label: 'Telegram', Icon: TelegramIcon },
-  { href: 'https://x.com/shxdev', label: 'X', Icon: XIcon },
   { href: 'mailto:geomangd2003@gmail.com', label: 'Email', Icon: MailIcon, separated: true },
 ];

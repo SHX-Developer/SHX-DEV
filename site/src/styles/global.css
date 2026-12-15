@@ -4556,17 +4556,11 @@ footer::after {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    #ddd6fe 0 var(--scroll-progress),
-    rgba(167, 139, 250, 0.16) var(--scroll-progress) 100%
-  );
+  background: transparent;
   color: #fff;
   cursor: pointer;
   isolation: isolate;
-  box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.42),
-    0 0 30px rgba(124, 58, 237, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -4615,18 +4609,28 @@ footer::after {
 
 .back-to-top-core {
   position: absolute;
-  inset: 3px;
+  inset: 6px;
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 0;
   border-radius: inherit;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.2), transparent 23%),
-    linear-gradient(145deg, rgba(35, 22, 61, 0.97), rgba(12, 8, 22, 0.98));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -12px 24px rgba(76, 29, 149, 0.18);
+  background: transparent;
+}
+
+/* scroll progress: a thin ring around the glass disc, not a filled background */
+.back-to-top-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    #c4b5fd 0 var(--scroll-progress),
+    rgba(255, 255, 255, 0.14) var(--scroll-progress) 100%
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  pointer-events: none;
 }
 
 .back-to-top svg {
@@ -4641,8 +4645,8 @@ footer::after {
 
 .back-to-top:hover {
   box-shadow:
-    0 20px 52px rgba(0, 0, 0, 0.46),
-    0 0 42px rgba(139, 92, 246, 0.38);
+    0 16px 40px rgba(0, 0, 0, 0.42),
+    0 0 34px rgba(139, 92, 246, 0.34);
 }
 
 .back-to-top:focus-visible {
@@ -5587,4 +5591,440 @@ html.performance-lite .project-modal-backdrop {
 }
 
 @media (max-width: 440px) {
+}
+
+/* ==========================================================================
+   Beyond Engineering — personal channels grouped by category
+   ========================================================================== */
+
+.beyond-v2 {
+  padding-top: 112px;
+  padding-bottom: 112px;
+}
+
+.beyond-v2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -8vw;
+  left: -8vw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.22), transparent);
+}
+
+.beyond-v2-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 64px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.beyond-v2-lead {
+  max-width: 560px;
+  margin: 26px 0 0;
+  color: var(--ink-2);
+  font-size: 19px;
+  line-height: 1.65;
+}
+
+.beyond-v2-summary {
+  display: flex;
+  margin: 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.beyond-v2-summary > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  min-width: 128px;
+  padding: 20px 28px 0 0;
+}
+
+.beyond-v2-summary > div + div {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.beyond-v2-summary dd {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.beyond-v2-summary dt {
+  color: var(--ink-3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Categories */
+
+.beyond-v2-categories {
+  display: grid;
+  gap: 40px;
+  margin-top: 56px;
+}
+
+.beyond-cat {
+  --accent: 192, 132, 252;
+}
+
+.beyond-cat.is-gaming {
+  --accent: 244, 114, 182;
+}
+
+.beyond-cat-head {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.beyond-cat-head > span {
+  color: rgb(var(--accent));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.beyond-cat-head h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.beyond-cat-head p {
+  margin: 0 0 0 auto;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-align: right;
+}
+
+.beyond-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Cards */
+
+.beyond-cat .beyond-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 18px 44px 18px 18px;
+  overflow: hidden;
+  border-radius: 20px;
+  color: inherit;
+  text-decoration: none;
+  isolation: isolate;
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.beyond-cat .beyond-card::before {
+  background:
+    var(--glass-light),
+    radial-gradient(120% 120% at 0% 0%, rgba(var(--accent), 0.12), transparent 62%),
+    var(--glass-body-panel);
+}
+
+.beyond-cat .beyond-card:hover,
+.beyond-cat .beyond-card:focus-visible {
+  --glass-rim: var(--glass-rim-hover);
+  box-shadow: 0 24px 54px rgba(4, 2, 18, 0.5), 0 0 40px -10px rgba(var(--accent), 0.55);
+  outline: none;
+  transform: translateY(-3px);
+}
+
+.beyond-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.beyond-card-avatar {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(8, 5, 18, 0.7);
+  object-fit: cover;
+}
+
+.beyond-card-text {
+  min-width: 0;
+}
+
+.beyond-card-text small {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--ink-3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.beyond-card-text small svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: rgb(var(--accent));
+}
+
+.beyond-card-text h4 {
+  margin: 7px 0 0;
+  font-size: 16px;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+}
+
+.beyond-card-text p {
+  margin: 5px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.beyond-card .beyond-card-arrow {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  transition:
+    color 0.25s ease,
+    transform 0.3s ease;
+}
+
+.beyond-card:hover .beyond-card-arrow,
+.beyond-card:focus-visible .beyond-card-arrow {
+  color: #fff;
+  transform: translate(2px, -2px);
+}
+
+/* Featured (YouTube) cards: full row, banner behind, stats on the right */
+
+.beyond-cat .beyond-card.is-featured {
+  grid-column: 1 / -1;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+  padding: 20px 52px 20px 22px;
+}
+
+.beyond-card.is-featured .beyond-card-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+}
+
+.beyond-card.is-featured .beyond-card-text h4 {
+  font-size: 20px;
+}
+
+.beyond-card-banner {
+  position: absolute;
+  z-index: 0;
+  inset: 0 20% 0 43%;
+  background: var(--banner) center / cover no-repeat;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  transition: opacity 0.4s ease;
+}
+
+.beyond-card.is-featured:hover .beyond-card-banner {
+  opacity: 0.7;
+}
+
+.beyond-card-stats {
+  display: flex;
+  margin: 0;
+}
+
+.beyond-card-stats > div {
+  display: flex;
+  min-width: 112px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 24px;
+}
+
+.beyond-card-stats > div + div {
+  border-left: 1px solid var(--line-2);
+}
+
+.beyond-card-stats dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(4, 2, 14, 0.8);
+}
+
+.beyond-card-stats dt {
+  color: var(--ink-2);
+  font-size: 12px;
+  text-shadow: 0 1px 8px rgba(4, 2, 14, 0.9);
+}
+
+/* Footer: interests + note */
+
+.beyond-v2-foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px 56px;
+  align-items: center;
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.beyond-v2-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: center;
+}
+
+.beyond-v2-interests > small {
+  color: var(--ink-3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.beyond-v2-interests > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.beyond-v2-interests .tag {
+  padding: 8px 16px;
+  color: var(--ink);
+}
+
+.beyond-v2-foot > p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1100px) {
+  .beyond-v2-foot {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .beyond-v2 {
+    padding-top: 76px;
+    padding-bottom: 76px;
+  }
+
+  .beyond-v2-lead {
+    font-size: 16px;
+  }
+
+  .beyond-v2-summary {
+    width: 100%;
+  }
+
+  .beyond-v2-summary > div {
+    min-width: 0;
+    flex: 1;
+    padding-right: 12px;
+  }
+
+  .beyond-v2-summary > div + div {
+    padding-left: 16px;
+  }
+
+  .beyond-v2-summary dd {
+    font-size: 26px;
+  }
+
+  .beyond-v2-summary dt {
+    min-height: 2.9em;
+  }
+
+  .beyond-v2-categories {
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .beyond-cat-head {
+    flex-wrap: wrap;
+  }
+
+  .beyond-cat-head p {
+    width: 100%;
+    margin: 0;
+    text-align: left;
+  }
+
+  .beyond-cat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .beyond-cat .beyond-card.is-featured {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 44px 18px 18px;
+  }
+
+  .beyond-card.is-featured .beyond-card-avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .beyond-card-banner,
+  .beyond-card.is-featured:hover .beyond-card-banner {
+    inset: 0;
+    opacity: 0.18;
+  }
+
+  .beyond-card-stats {
+    grid-column: 1 / -1;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .beyond-card-stats > div {
+    min-width: 0;
+    flex: 1;
+    padding: 0 14px;
+  }
+
+  .beyond-card-stats > div:first-child {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beyond-cat .beyond-card,
+  .beyond-card-banner {
+    transition: none;
+  }
 }

@@ -16,6 +16,7 @@ export const GLASS_SURFACES = [
   '.timeline-v2-event-copy',
   '.timeline-v2-roadmap',
   '.contact-v2-path',
+  '.beyond-card',
   '.contact-v2-channels',
   '.project-modal',
   '.language-menu',

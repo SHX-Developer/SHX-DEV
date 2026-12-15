@@ -307,6 +307,7 @@ export const uzDictionary = {
       { href: '#process', label: 'JARAYON' },
       { href: '#stack', label: 'EKOTIZIM' },
       { href: '#journey', label: 'YO‘L' },
+      { href: '#beyond', label: 'SHAXSIY' },
       { href: '#contact', label: 'ALOQA' },
     ],
     cta: 'BOG‘LANISH',
